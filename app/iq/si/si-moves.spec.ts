@@ -84,7 +84,7 @@ test("yesterday: the scare, the gap at the open and where it closed", () => {
       ["Where it closed", "No winner", "flat"],
     ],
   );
-  assert.equal(rows[0].detail, "\u201CNvidia falls 14% on reports of SEC probe into accounting practices\u201D (Gotrade)");
+  assert.equal(rows[0].detail, "\u201CNvidia falls 14% on reports of SEC probe into accounting practices\u201D");
   assert.equal(rows[1].detail, "At $167.04, from a $125.53 close. Most of the move came right at the open.");
   assert.equal(rows[2].detail, "$165.05. Mid-range, so no clear winner by the close. The day's range was 9.3%.");
 });

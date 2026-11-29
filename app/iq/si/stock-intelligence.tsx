@@ -1738,12 +1738,12 @@ export function StockIntelligenceScreen() {
         .iq-root[data-theme="light"] .si-screen input::placeholder {
           color: #94a3b8 !important;
         }
-        /* ── Top bar: the 660px module switcher stays beside the name, home and search until it would touch the search box (about 1400px), then takes its own row ── */
-        @media screen and (max-width: 1419px) {
+        /* ── Top bar: the module switcher scrolls away with the bar (it is not pinned to the screen). It stays beside the name, home, search and buttons while all of them fit (about 1680px), then takes its own row ── */
+        @media screen and (max-width: 1679px) {
           .si-topbar .si-switch-wrap { order: 5; flex: 1 1 100% !important; min-width: 0 !important; padding-bottom: 4px; }
           /* with the switcher on its own row the search has the room: full width */
           .si-screen .si-nav-search { width: 320px !important; max-width: 100%; }
-          /* the switcher is pinned to the screen's top centre from 1024px up (module-switcher.tsx); in this bar it sits in its own row instead */
+          /* in this bar the switcher sits in its own row */
           .si-topbar .si-switch-wrap .mod-switch-pin { position: static !important; transform: none !important; }
         }
         /* ── Phone (≤760px): less page padding, and the tab rail scrolls away with the page instead of sticking ── */

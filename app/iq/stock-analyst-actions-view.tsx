@@ -367,13 +367,13 @@ function StockAnalystSummary({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
           {rated > 0 && (
             <div style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }}>
-              <div style={SEC}>Rating mix</div>
+              <div style={{ ...SEC, fontSize: 13 }}>Rating mix</div>
               <div style={{ display: "flex", height: 8, borderRadius: 4, overflow: "hidden", background: "var(--surface-3)" }}>
                 <div style={{ width: `${(buys / rated) * 100}%`, background: "var(--up)" }} />
                 <div style={{ width: `${(holds / rated) * 100}%`, background: "var(--warn)" }} />
                 <div style={{ width: `${(sells / rated) * 100}%`, background: "var(--down)" }} />
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 12, fontFamily: "var(--f-mono, monospace)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 15, fontFamily: "var(--f-mono, monospace)" }}>
                 <span style={{ color: "var(--up)" }}>Buy {buys}</span>
                 <span style={{ color: "var(--warn)" }}>Hold {holds}</span>
                 <span style={{ color: "var(--down)" }}>Sell {sells}</span>
@@ -382,15 +382,15 @@ function StockAnalystSummary({
           )}
           {windows.map(w => (
             <div key={w.days} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }}>
-              <div style={SEC}>Last {w.days} days · {w.calls} call{w.calls === 1 ? "" : "s"}</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 10px", fontSize: 12 }}>
+              <div style={{ ...SEC, fontSize: 13 }}>Last {w.days} days · {w.calls} call{w.calls === 1 ? "" : "s"}</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 12px", fontSize: 15 }}>
                 <span style={{ color: "var(--up)" }}>▲ Upgrades <b className="mono">{w.upgrades}</b></span>
                 <span style={{ color: "var(--down)" }}>▼ Downgrades <b className="mono">{w.downgrades}</b></span>
                 <span style={{ color: "var(--up)" }}>▲ Target raises <b className="mono">{w.raises}</b></span>
                 <span style={{ color: "var(--down)" }}>▼ Target cuts <b className="mono">{w.cuts}</b></span>
               </div>
               {w.avgTarget != null && (
-                <div style={{ marginTop: 6, fontSize: 12, color: "var(--text-dim-solid)" }}>Avg new target <b className="mono" style={{ color: "var(--text-hi)" }}>{money(w.avgTarget)}</b></div>
+                <div style={{ marginTop: 10, fontSize: 14.5, color: "var(--text-dim-solid)" }}>Avg new target<b className="mono" style={{ color: "var(--text-hi)" }}>{money(w.avgTarget)}</b></div>
               )}
             </div>
           ))}
@@ -401,7 +401,7 @@ function StockAnalystSummary({
             <div style={SEC}>Latest target by firm{firms.length > shownFirms.length ? ` · top ${shownFirms.length} of ${firms.length}` : ""}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {shownFirms.map(f => (
-                <div key={f.firm} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 1.2fr) 2fr 84px 90px 86px", gap: 10, alignItems: "center", fontSize: 12.5 }}>
+                <div key={f.firm} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 150px) minmax(80px, 280px) 84px 100px 90px", gap: 14, alignItems: "center", fontSize: 12.5 }}>
                   <span style={{ color: "var(--text-hi)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.firm}</span>
                   <div style={{ height: 6, borderRadius: 3, background: "var(--surface-3)", overflow: "hidden" }}>
                     <div style={{ height: 6, width: `${Math.max(8, (f.pt / maxFirm) * 100)}%`, background: price != null && f.pt >= price ? "var(--up)" : "var(--down)" }} />

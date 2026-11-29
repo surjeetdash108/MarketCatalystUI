@@ -131,7 +131,7 @@ export function yesterdayRows(y: SessionMove, news: ReadonlyArray<MoveNews> | nu
   const rows: MoveRow[] = [];
   for (const n of headlinesAround(y.t, y.pct, news).slice(0, 2)) {
     const story = storyTag(n.headline, n.sentiment === "positive" ? "positive" : n.sentiment === "negative" ? "negative" : "neutral");
-    rows.push({ title: story.title, detail: `“${n.headline}”${n.source ? ` (${n.source})` : ""}`, tag: story.tag, tone: toneOf(n.sentiment) });
+    rows.push({ title: story.title, detail: `“${n.headline}”`, tag: story.tag, tone: toneOf(n.sentiment) });
   }
   if (Math.abs(y.gapPct) >= 1) {
     rows.push({
@@ -207,7 +207,7 @@ export function weekRows(bars: ReadonlyArray<MoveBar> | null | undefined, news: 
   }
   for (const d of big.slice(0, 2)) {
     const n1 = headlinesAround(d.t, d.pct, news)[0];
-    if (n1) rows.push({ title: dayLabel(d.t), detail: `“${n1.headline}”${n1.source ? ` (${n1.source})` : ""}`, tag: signed1(d.pct), tone: tone(d.pct) });
+    if (n1) rows.push({ title: dayLabel(d.t), detail: `“${n1.headline}”`, tag: signed1(d.pct), tone: tone(d.pct) });
   }
   return rows.slice(0, max);
 }
@@ -228,7 +228,7 @@ const monthDay = (iso: string) => {
   const d = new Date(iso);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 };
-const quoted = (n: MoveNews) => `“${n.headline}”${n.source ? ` (${n.source})` : ""}`;
+const quoted = (n: MoveNews) => `“${n.headline}”`;
 const row = (title: string, detail: string, tag: string, extra?: Partial<MoveRow>): MoveRow => ({ title, detail, tag, ...extra });
 
 const AI_AND_CHIPS = /\b(AI|A\.I\.|artificial intelligence|chips?|semiconductors?|GPUs?|data ?centers?|export|tariffs?|China|hyperscal\w*)\b/i;

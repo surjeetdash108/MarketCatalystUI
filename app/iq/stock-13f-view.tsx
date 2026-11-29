@@ -151,18 +151,7 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Header Card */}
       <div className="card" style={{ padding: "16px 20px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span className="pill" style={{ background: "var(--surface-3)", color: "var(--brand-2)", fontSize: ".72rem", fontWeight: 700 }}>
-                {data?.selectedQuarter || "Quarterly 13F"}
-              </span>
-            </div>
-            <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)", marginTop: 4 }}>
-              Quarterly SEC Form 13F filings detailing institutional ownership, share count changes, and position activity
-            </div>
-          </div>
-
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             {data?.availableQuarters && data.availableQuarters.length > 0 && (
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -314,16 +303,16 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
           ) : (
             <div className="table-wrap" style={{ overflowX: "auto" }}>
               {/* Fixed layout so the columns share the card's width instead of
-                  growing past it. Quarter (same for every row, shown in the pill
-                  above) and Activity Status (a badge under Change now; the tabs
-                  above filter by it) were dropped to make the table fit. */}
+                  growing past it. The Quarter column was dropped (it is the same
+                  for every row); Status has its own narrow column. */}
               <table className="tbl f13-tbl" style={{ width: "100%", fontSize: ".8rem", tableLayout: "fixed" }}>
                 <colgroup>
-                  <col style={{ width: "40%" }} />
+                  <col style={{ width: "32%" }} />
                   <col style={{ width: "15%" }} />
-                  <col className="f13-prev" style={{ width: "15%" }} />
-                  <col style={{ width: "15%" }} />
-                  <col style={{ width: "15%" }} />
+                  <col className="f13-prev" style={{ width: "14%" }} />
+                  <col style={{ width: "14%" }} />
+                  <col className="f13-status" style={{ width: "12%" }} />
+                  <col style={{ width: "13%" }} />
                 </colgroup>
                 <thead>
                   <tr style={{ background: "var(--surface-1)", borderBottom: "1px solid var(--border-soft)" }}>
@@ -347,6 +336,9 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
                       onClick={() => toggleSort("change")}
                     >
                       Change {sortBy === "change" && (sortDir === "desc" ? "▼" : "▲")}
+                    </th>
+                    <th className="f13-status" style={{ textAlign: "center", padding: "10px" }}>
+                      Status
                     </th>
                     <th
                       style={{ textAlign: "right", padding: "10px", cursor: "pointer", userSelect: "none" }}
@@ -438,26 +430,29 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
                                 {holder.changeInSharesPct > 0 ? `+${holder.changeInSharesPct.toFixed(2)}%` : `${holder.changeInSharesPct.toFixed(2)}%`}
                               </div>
                             )}
-                            {holder.activityStatus && (
-                              <span
-                                className="pill f13-badge"
-                                style={{
-                                  display: "inline-block",
-                                  marginTop: 4,
-                                  background: badgeBg,
-                                  color: badgeColor,
-                                  fontWeight: 700,
-                                  fontSize: ".58rem",
-                                  letterSpacing: ".02em",
-                                  textTransform: "uppercase",
-                                  padding: "2px 6px",
-                                  fontFamily: "var(--f-body)",
-                                }}
-                              >
-                                {holder.activityStatus}
-                              </span>
-                            )}
                           </div>
+                        </td>
+
+                        {/* Activity status: its own column */}
+                        <td className="f13-status" style={{ textAlign: "center", padding: "10px" }}>
+                          {holder.activityStatus && (
+                            <span
+                              className="pill"
+                              style={{
+                                display: "inline-block",
+                                background: badgeBg,
+                                color: badgeColor,
+                                fontWeight: 700,
+                                fontSize: ".6rem",
+                                letterSpacing: ".02em",
+                                textTransform: "uppercase",
+                                padding: "2px 8px",
+                                fontFamily: "var(--f-body)",
+                              }}
+                            >
+                              {holder.activityStatus}
+                            </span>
+                          )}
                         </td>
 
                         {/* Market Value */}
