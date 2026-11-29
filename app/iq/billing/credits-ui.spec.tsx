@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LeftoverCreditsWarning, UseCreditsChoice, creditsToUse } from "./credits-ui";
-import { switchPreviewLines } from "./plan-switch";
+import { switchView } from "./plan-switch";
 
 const money = (n: number) => `$${(n / 100).toFixed(2)}`;
 
@@ -32,13 +32,13 @@ describe("Market Catalyst credits on payment screens", () => {
   });
 
   it("the switch pop-up says the unused value goes to credits", () => {
-    const lines = switchPreviewLines(
-      { kind: "upgrade", interval: "monthly", amountDueNow: 0, creditToBalance: 32085, effectiveAt: "", startsAt: "", nextRenewalAmount: 19900, nextRenewalDate: "2026-12-17T00:00:00.000Z", trialEndsAt: null },
+    const v = switchView(
+      { kind: "upgrade", interval: "monthly", amountDueNow: 0, creditToBalance: 32085, effectiveAt: "", startsAt: "", nextRenewalAmount: 19900, nextRenewalDate: "2026-12-17T00:00:00.000Z", trialEndsAt: null, fromPlanId: "pro", planId: "elite" },
       { from: "Pro", to: "Elite" },
       money,
       () => "Dec 17, 2026",
     );
-    assert.ok(lines.includes("The unused value of Pro, $320.85, is added to your Market Catalyst credits."));
-    assert.ok(lines.includes("Nothing is charged today."));
+    assert.ok(v.notes.includes("The unused value of Pro, $320.85, is added to your Market Catalyst credits."));
+    assert.equal(v.dueToday, 0);
   });
 });

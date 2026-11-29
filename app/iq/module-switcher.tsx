@@ -4,7 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSI, type AppModule } from "./si/si-context";
-import { useEntitlements, gateDecisionFor, hiddenInTrial, type Entitlements } from "./hooks/useEntitlements";
+import { useEntitlements, gateDecisionFor, type Entitlements } from "./hooks/useEntitlements";
 import { plansHref } from "./entitlement-gate";
 
 /** Pill colours per module (active segment background / label). */
@@ -47,13 +47,12 @@ const UPGRADE: Record<PaidModule, { badge: string; name: string; color: string; 
 
 /**
  * Whether a module's segment is on the toggle at all. Alpha Signals is left
- * out while entitlements load and for a trial or intro account (it isn't
- * revealed during the trial); every other module is always listed.
+ * out only while entitlements load; once known it is always listed (open, or
+ * locked with the upgrade pop-up), like every other module.
  */
 export function showsModule(module: AppModule, ent: Entitlements | null | undefined): boolean {
   if (module !== "AS") return true;
-  if (!ent) return false;
-  return !hiddenInTrial(ent, "alphaSignals");
+  return !!ent;
 }
 
 /**
