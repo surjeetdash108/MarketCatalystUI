@@ -104,7 +104,7 @@ export function SiTabRail<T extends string>({ tabs, active, onSelect }: { tabs: 
       className="si-tabrail"
       style={{
         position: "sticky",
-        top: 0,
+        top: "var(--si-topbar-h, 0px)",
         zIndex: 40,
         background: "var(--si-topbar, rgba(8,11,16,0.96))",
         backdropFilter: "blur(12px)",

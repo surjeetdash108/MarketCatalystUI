@@ -533,7 +533,9 @@ function SalesBars({ data }: { data: Array<{ label: string; v: number; est?: boo
   const H = 200, PADT = 22, PADB = 50, PADL = 22, PADR = 4;
   const ih = H - PADT - PADB;
   const gw = (W - PADL - PADR) / Math.max(1, data.length);
-  const bw = Math.min(28, gw * 0.62);
+  // Wide bars with a narrow gutter: the old 28px cap left a gap as wide as the bar
+  // itself once the card was wider than ~560px.
+  const bw = Math.min(72, gw * 0.78);
   const max = Math.max(0, ...data.map(d => d.v)) || 1;
   const baseY = PADT + ih;
   return (
@@ -2823,7 +2825,7 @@ export function StockScreen({
               </dl>
             );
             // Technicals: one card, three panels (Key levels, Indicators with the
-            // technical rating, Stock splits). Key levels are the weekly pivots plus
+            // technical rating, MarketCatalyst Technical rating). Key levels are the weekly pivots plus
             // the EMA 50 / SMA 200, listed high to low like a price ladder.
             type Level = { k: string; sub?: string; v: number | null; tone: string };
             const levelRows: Level[] = ([
@@ -2993,26 +2995,33 @@ export function StockScreen({
                     </div>
                   </section>
 
-                  {!isEtf && (
-                    <section className="sd-ks-panel sd-tc-panel" aria-label="Stock splits">
-                      <div className="sd-ks-head">
-                        <h4 className="sd-ks-title">Stock splits</h4>
-                        <span className="sd-tc-sub">Most recent first</span>
+                  <section className="sd-ks-panel sd-tc-panel" aria-label="MarketCatalyst Technical rating">
+                    <div className="sd-ks-head">
+                      <h4 className="sd-ks-title">MarketCatalyst Technical rating</h4>
+                      <span className="link sd-tc-sub" onClick={() => setInnerDrawer("techrating")}>View all →</span>
+                    </div>
+                    <div className="sd-gauge">
+                      <div className="cap">Summary · {ratingBasis}</div>
+                      <TrGauge val={gv} label={rating} />
+                      {techRating && <RatingTally t={techRating.all} />}
+                    </div>
+                    {consensusDoc && consensusDoc.priceTargetConsensus != null && consensusDoc.priceTargetConsensus > 0 && (
+                      <div className="sd-target">
+                        <div><span>Target</span>${consensusDoc.priceTargetConsensus.toFixed(0)}</div>
+                        {dispPrice != null && dispPrice > 0 && (
+                          <div>
+                            <span>Upside</span>
+                            <b style={{ color: consensusDoc.priceTargetConsensus >= dispPrice ? "var(--up)" : "var(--down)" }}>
+                              {consensusDoc.priceTargetConsensus >= dispPrice ? "+" : ""}{(((consensusDoc.priceTargetConsensus - dispPrice) / dispPrice) * 100).toFixed(1)}%
+                            </b>
+                          </div>
+                        )}
+                        {consensusDoc.priceTargetLow != null && consensusDoc.priceTargetLow > 0 && consensusDoc.priceTargetHigh != null && consensusDoc.priceTargetHigh > 0 && (
+                          <div><span>Range</span>${consensusDoc.priceTargetLow.toFixed(0)}–${consensusDoc.priceTargetHigh.toFixed(0)}</div>
+                        )}
                       </div>
-                      {splitList.length > 0 ? (
-                        <dl className="sd-kv">
-                          {splitList.map(x => (
-                            <div key={x.executionDate} className="sd-kv-row">
-                              <dt className="sd-tc-mono">{fmtDate(x.executionDate)}</dt>
-                              <dd>{x.splitTo}-for-{x.splitFrom}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      ) : (
-                        <div className="sd-note" style={{ padding: "12px 0 4px" }}>No splits on record.</div>
-                      )}
-                    </section>
-                  )}
+                    )}
+                  </section>
                 </div>
                 <div className="sd-tc-foot">
                   <span>Pivots are weekly; indicators and moving averages use daily bars. For information only, not investment advice.</span>
@@ -3021,41 +3030,28 @@ export function StockScreen({
                   </span>
                 </div>
               </div>
-              {/* Technical rating: the gauge, analyst consensus and price target. */}
-              <div className="sd-two">
-                  <div className="card">
-                    <div className="card-h">
-                      <h3>MarketCatalyst Technical rating</h3>
-                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <VendorTag v={["fmp", "polygon"]} />
-                        <span className="link" onClick={() => setInnerDrawer("techrating")}>View all →</span>
-                      </div>
-                    </div>
-                    <div className="sd-gauge">
-                      <div className="cap">Summary · {ratingBasis}</div>
-                      <TrGauge val={gv} label={rating} />
-                      {techRating && <RatingTally t={techRating.all} />}
-                    </div>
-                    {consensusDoc && (<>
-                      {consensusDoc.priceTargetConsensus != null && consensusDoc.priceTargetConsensus > 0 && (
-                        <div className="sd-target">
-                          <div><span>Target</span>${consensusDoc.priceTargetConsensus.toFixed(0)}</div>
-                          {dispPrice != null && dispPrice > 0 && (
-                            <div>
-                              <span>Upside</span>
-                              <b style={{ color: consensusDoc.priceTargetConsensus >= dispPrice ? "var(--up)" : "var(--down)" }}>
-                                {consensusDoc.priceTargetConsensus >= dispPrice ? "+" : ""}{(((consensusDoc.priceTargetConsensus - dispPrice) / dispPrice) * 100).toFixed(1)}%
-                              </b>
-                            </div>
-                          )}
-                          {consensusDoc.priceTargetLow != null && consensusDoc.priceTargetLow > 0 && consensusDoc.priceTargetHigh != null && consensusDoc.priceTargetHigh > 0 && (
-                            <div><span>Range</span>${consensusDoc.priceTargetLow.toFixed(0)}–${consensusDoc.priceTargetHigh.toFixed(0)}</div>
-                          )}
-                        </div>
-                      )}
-                    </>)}
+              {!isEtf && (
+                <div className="card">
+                  <div className="card-h">
+                    <h3>Stock splits</h3>
+                    <VendorTag v={["polygon"]} />
                   </div>
-              </div>
+                  <div className="sd-ks-panel">
+                    {splitList.length > 0 ? (
+                      <dl className="sd-kv">
+                        {splitList.map(x => (
+                          <div key={x.executionDate} className="sd-kv-row">
+                            <dt className="sd-tc-mono">{fmtDate(x.executionDate)}</dt>
+                            <dd>{x.splitTo}-for-{x.splitFrom}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : (
+                      <div className="sd-note" style={{ padding: "4px 0" }}>No splits on record.</div>
+                    )}
+                  </div>
+                </div>
+              )}
             </>);
           })()}
 

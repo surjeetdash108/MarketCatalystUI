@@ -47,21 +47,23 @@ export function ConfidenceDialog({ cats, conf, peerTickers, onClose }: { cats: B
         onClick={(e) => e.stopPropagation()}
         style={{ width: "min(1040px, 100%)", border: "1px solid var(--si-border-sec, #2e343d)", borderRadius: 10, background: "var(--si-card-solid, #14171c)", boxShadow: "0 22px 56px rgba(0,0,0,0.65)", padding: "24px 28px", display: "flex", flexDirection: "column", gap: 20 }}
       >
-        {/* Title, the one-line description under it, then Weights & Method; the close button sits in the top-right corner. */}
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, paddingRight: 48 }}>
-          <button type="button" aria-label="Close" onClick={onClose} style={{ position: "absolute", top: 0, right: 0, width: 36, height: 36, border: "1px solid var(--si-border-sec, #2e343d)", borderRadius: 4, background: "transparent", color: "var(--si-text-hi, #e8eef4)", fontSize: 20, lineHeight: 1, cursor: "pointer" }}>
-            {"×"}
-          </button>
+        {/* Title and the one-line description under it; Weights & Method and the close button sit together in the top-right corner. */}
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6, paddingRight: 220 }}>
+          <div style={{ position: "absolute", top: 0, right: 0, display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              data-tc
+              onClick={() => setWeightsOpen(true)}
+              style={{ height: 36, padding: "0 16px", whiteSpace: "nowrap", border: "1px solid var(--si-border-sec, #2e343d)", borderRadius: 4, background: "transparent", color: "var(--si-accent-light, #a9c6e3)", fontFamily: INTER, fontSize: 14, fontWeight: 600, letterSpacing: 0, cursor: "pointer" }}
+            >
+              Weights &amp; Method
+            </button>
+            <button type="button" aria-label="Close" onClick={onClose} style={{ width: 36, height: 36, border: "1px solid var(--si-border-sec, #2e343d)", borderRadius: 4, background: "transparent", color: "var(--si-text-hi, #e8eef4)", fontSize: 20, lineHeight: 1, cursor: "pointer" }}>
+              {"×"}
+            </button>
+          </div>
           <span data-caps style={{ fontFamily: INTER, fontSize: 24, fontWeight: 700, letterSpacing: "-0.01em", textTransform: "none", color: "var(--si-text-hi, #e8eef4)" }}>How MC Confidence is calculated</span>
           <span style={{ fontFamily: INTER, fontSize: 14.5, color: "var(--si-text-mid, #93a1af)" }}>Bullish case {"·"} 6-month horizon {"·"} each driver scored 0{"–"}100, 50 is neutral</span>
-          <button
-            type="button"
-            data-tc
-            onClick={() => setWeightsOpen(true)}
-            style={{ marginTop: 10, height: 36, padding: "0 16px", whiteSpace: "nowrap", border: "1px solid var(--si-border-sec, #2e343d)", borderRadius: 4, background: "transparent", color: "var(--si-accent-light, #a9c6e3)", fontFamily: INTER, fontSize: 14, fontWeight: 600, letterSpacing: 0, cursor: "pointer" }}
-          >
-            Weights &amp; Method
-          </button>
         </div>
 
         <ConfidenceBreakdown cats={cats} colorFor={scoreColor} open={open} onToggle={(k) => setOpen((o) => ({ ...o, [k]: !o[k] }))} />

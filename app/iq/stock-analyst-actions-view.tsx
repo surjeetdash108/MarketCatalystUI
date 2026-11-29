@@ -319,6 +319,24 @@ function StockAnalystSummary({
   const showRail = lo != null && hi != null && price != null && price > 0;
   const maxFirm = firms.length ? Math.max(...firms.map(f => f.pt), price ?? 0) : 0;
   const shownFirms = firms.slice(0, 8);
+  // The 30-day card sits in the top row with Rating mix; the 90-day card sits
+  // beside the firm list, in the space the list leaves empty.
+  const [shortWindow, ...longWindows] = windows;
+
+  const windowCard = (w: TrendWindow) => (
+    <div key={w.days} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }}>
+      <div style={{ ...SEC, fontSize: 13 }}>Last {w.days} days · {w.calls} call{w.calls === 1 ? "" : "s"}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 12px", fontSize: 15 }}>
+        <span style={{ color: "var(--up)" }}>▲ Upgrades <b className="mono">{w.upgrades}</b></span>
+        <span style={{ color: "var(--down)" }}>▼ Downgrades <b className="mono">{w.downgrades}</b></span>
+        <span style={{ color: "var(--up)" }}>▲ Target raises <b className="mono">{w.raises}</b></span>
+        <span style={{ color: "var(--down)" }}>▼ Target cuts <b className="mono">{w.cuts}</b></span>
+      </div>
+      {w.avgTarget != null && (
+        <div style={{ marginTop: 10, fontSize: 14.5, color: "var(--text-dim-solid)" }}>Avg new target<b className="mono" style={{ color: "var(--text-hi)" }}>{money(w.avgTarget)}</b></div>
+      )}
+    </div>
+  );
 
   return (
     <div className="card" style={{ width: "100%" }}>
@@ -364,7 +382,7 @@ function StockAnalystSummary({
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: "12px 32px" }}>
           {rated > 0 && (
             <div style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }}>
               <div style={{ ...SEC, fontSize: 13 }}>Rating mix</div>
@@ -380,29 +398,18 @@ function StockAnalystSummary({
               </div>
             </div>
           )}
-          {windows.map(w => (
-            <div key={w.days} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px" }}>
-              <div style={{ ...SEC, fontSize: 13 }}>Last {w.days} days · {w.calls} call{w.calls === 1 ? "" : "s"}</div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 12px", fontSize: 15 }}>
-                <span style={{ color: "var(--up)" }}>▲ Upgrades <b className="mono">{w.upgrades}</b></span>
-                <span style={{ color: "var(--down)" }}>▼ Downgrades <b className="mono">{w.downgrades}</b></span>
-                <span style={{ color: "var(--up)" }}>▲ Target raises <b className="mono">{w.raises}</b></span>
-                <span style={{ color: "var(--down)" }}>▼ Target cuts <b className="mono">{w.cuts}</b></span>
-              </div>
-              {w.avgTarget != null && (
-                <div style={{ marginTop: 10, fontSize: 14.5, color: "var(--text-dim-solid)" }}>Avg new target<b className="mono" style={{ color: "var(--text-hi)" }}>{money(w.avgTarget)}</b></div>
-              )}
-            </div>
-          ))}
+          {shortWindow && windowCard(shortWindow)}
         </div>
 
-        {shownFirms.length > 0 && (
-          <div>
+        {(shownFirms.length > 0 || longWindows.length > 0) && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: "12px 32px", alignItems: "start" }}>
+          {shownFirms.length > 0 && (
+          <div style={{ minWidth: 0 }}>
             <div style={SEC}>Latest target by firm{firms.length > shownFirms.length ? ` · top ${shownFirms.length} of ${firms.length}` : ""}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {shownFirms.map(f => (
                 <div key={f.firm} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 150px) minmax(80px, 280px) 84px 100px 90px", gap: 14, alignItems: "center", fontSize: 12.5 }}>
-                  <span style={{ color: "var(--text-hi)", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.firm}</span>
+                  <span style={{ color: "var(--text-hi)", fontWeight: 700, fontSize: ".82rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.firm}</span>
                   <div style={{ height: 6, borderRadius: 3, background: "var(--surface-3)", overflow: "hidden" }}>
                     <div style={{ height: 6, width: `${Math.max(8, (f.pt / maxFirm) * 100)}%`, background: price != null && f.pt >= price ? "var(--up)" : "var(--down)" }} />
                   </div>
@@ -412,6 +419,13 @@ function StockAnalystSummary({
                 </div>
               ))}
             </div>
+          </div>
+          )}
+          {longWindows.length > 0 && (
+            <div style={{ minWidth: 0 }}>
+              {longWindows.map(windowCard)}
+            </div>
+          )}
           </div>
         )}
       </div>

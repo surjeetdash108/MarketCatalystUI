@@ -13393,6 +13393,19 @@ table.sd-ftab {
   white-space: nowrap;
 }
 
+/* The rating gauge and target strip were built for a full-width card; inside a
+   panel the panel's own padding already insets them. */
+.sd-tc-panel .sd-gauge,
+.sd-tc-panel .sd-target {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.sd-tc-panel .link.sd-tc-sub {
+  color: var(--accent, var(--up));
+  cursor: pointer;
+}
+
 .sd-tc-panel .sd-kv dt b {
   font-weight: 700;
 }
