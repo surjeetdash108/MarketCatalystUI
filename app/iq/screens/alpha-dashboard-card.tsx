@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { featureDecision, hiddenInTrial, useEntitlements } from "../hooks/useEntitlements";
+import { featureDecision, useEntitlements } from "../hooks/useEntitlements";
 import { useAlphaPicks } from "../hooks/useAlphaPicks";
 import { useSI } from "../si/si-context";
 import { StockLogo, sign } from "../utils";
@@ -96,12 +96,11 @@ function Card() {
 
 /**
  * Dashboard "Alpha Signals" card (top 2 bullish + top 2 bearish, for intraday
- * and for swing). Shown only to accounts whose plan includes Alpha Signals —
- * never during the free trial — so no one else loads its data.
+ * and for swing). Shown only to accounts that have Alpha Signals (a plan that
+ * includes it, or the free trial) — so no one else loads its data.
  */
 export function AlphaDashboardCard() {
   const state = useEntitlements();
-  if (hiddenInTrial(state.data, "alphaSignals")) return null;
   // Computed in the browser from shared feeds: unknown entitlements stay closed.
   if (!state.data) return null;
   if (featureDecision(state, "alphaSignals").kind !== "allow") return null;
