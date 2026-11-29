@@ -68,17 +68,17 @@ export function SiMasthead(p: MastheadProps) {
         </div>
       )}
       <div className="ovx-stat">
-        <span>Market cap</span>
+        <span>Market Cap</span>
         <span>{p.marketCap}</span>
       </div>
       <div className="ovx-stat">
-        <span>P/E trailing {"·"} forward</span>
+        <span>P/E trailing {"·"} Forward</span>
         <span>
           {p.pe} <em>{"·"}</em> {p.fpe}
         </span>
       </div>
       <div className="ovx-range">
-        <span>52-week range</span>
+        <span>52-Week Range</span>
         {r && position != null ? (
           <>
             <div className="ovx-rtrack" role="img" aria-label={`Price ${p.price} in a 52-week range of ${r.lowText} to ${r.highText}`}>

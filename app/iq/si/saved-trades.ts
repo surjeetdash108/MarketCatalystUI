@@ -148,5 +148,6 @@ export function formatSavedAt(savedAt: string | undefined): string {
   const ms = savedAt ? Date.parse(savedAt) : NaN;
   if (!Number.isFinite(ms)) return "";
   const d = new Date(ms);
-  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  // The date only ("Nov 18, 2026"): the time of day is deliberately not shown.
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }

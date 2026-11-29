@@ -49,6 +49,7 @@ import { hasPublicEarningsReport, salesChangeNote, salesSurpriseNote, type Sales
 import { surprisePct, formatEpsSurprise } from "../types";
 import { computeTechnicalRating, labelOf, scoreOf, tally, type RatingRow, type Tally, type Vote } from "../technical-rating";
 import { range52, fiftyTwoWeekBars } from "../range52";
+import { supportResistance, type Level } from "../support-resistance";
 import { nextEarningsDate } from "../next-earnings";
 import { DEFAULT_PEER_SORT, PEER_DEFAULT_LIMIT, mergePeers, nextPeerSort, peerView, topByMarketCap, type PeerSort, type PeerSortKey } from "../peer-table";
 
@@ -527,7 +528,9 @@ function fmtBillions(v: number): string {
 function SalesBars({ data }: { data: Array<{ label: string; v: number; est?: boolean }> }) {
   const [wrapRef, W] = useMeasuredWidth(560);
   // PADL leaves room for the first angled label, which runs down-left of its bar.
-  const H = 250, PADT = 22, PADB = 50, PADL = 22, PADR = 4;
+  // 200px: bars are scaled from zero, so a fast-growing series leaves a lot of
+  // empty space above its early bars; a shorter plot keeps that band small.
+  const H = 200, PADT = 22, PADB = 50, PADL = 22, PADR = 4;
   const ih = H - PADT - PADB;
   const gw = (W - PADL - PADR) / Math.max(1, data.length);
   const bw = Math.min(28, gw * 0.62);
@@ -599,12 +602,12 @@ function EarnEpsChart({ hist }: { hist: EarnQ[] }) {
   );
 }
 
-function EarnIncChart({ inc }: { inc: IncRow[] }) {
+function EarnIncChart({ inc, height = 250 }: { inc: IncRow[]; height?: number }) {
   // The viewBox width tracks the measured container width so the chart fills
   // the card edge to edge at a fixed height, with text at its natural size.
   const [wrapRef, W] = useMeasuredWidth(760);
   const d = [...inc].reverse();
-  const H = 250, PADL = 22, PADR = 4, PADT = 14, PADB = 50;
+  const H = height, PADL = 22, PADR = 4, PADT = 14, PADB = 50;
   const ih = H - PADT - PADB, baseY = PADT + ih;
   const max = Math.max(...d.map(x => Math.max(x.rev, Math.abs(x.ni)))) || 1;
   const gw = (W - PADL - PADR) / Math.max(1, d.length);
@@ -1400,6 +1403,23 @@ export function StockScreen({
     ["SMA 200", sma200 != null ? nf(sma200) : null, sma200 != null && sigPx != null ? (sigPx > sma200 ? "Buy" : "Sell") : ""],
   ];
 
+  // Support / resistance for the AI technical analysis card: the nearest weekly
+  // pivots and moving averages above and below price (see support-resistance.ts).
+  const srLevels = supportResistance(sigPx, { pivots: klWeekly, ema50, sma200, high52: hi, low52: lo });
+  const srSide = (name: string, levels: Level[], tone: string): ReactNode =>
+    levels.length === 0 ? null : (
+      <>
+        {name}{" "}
+        {levels.map((l, k) => (
+          <span key={l.label}>{k > 0 ? ", " : ""}<b style={{ color: tone }}>${l.price.toFixed(2)}</b> ({l.label})</span>
+        ))}
+        .
+      </>
+    );
+  const srText: ReactNode = srLevels && (srLevels.resistance.length > 0 || srLevels.support.length > 0)
+    ? (<>{srSide("Resistance", srLevels.resistance, "var(--down)")}{srLevels.resistance.length > 0 && srLevels.support.length > 0 ? " " : null}{srSide("Support", srLevels.support, "var(--up)")}</>)
+    : "Support/resistance levels not available.";
+
   // Real 10-quarter EPS history from the per-ticker financials feed
   // (/live/financials) — reported EPS is always present; the estimate/%surp
   // fill in where the FMP estimate feed has it. (The market-wide earnings
@@ -1784,7 +1804,7 @@ export function StockScreen({
                       );
                     })()}
                   </div>
-                  <div className="ex" style={{ lineHeight: 1.25 }} title={[data.name, ex, group].filter(Boolean).join(" · ")}>
+                  <div className={group ? "ex ex-has-pill" : "ex"} style={{ lineHeight: 1.25 }} title={[data.name, ex, group].filter(Boolean).join(" · ")}>
                     {group ? (<>
                       {ex && <>{ex} · </>}
                       <button
@@ -1993,9 +2013,7 @@ export function StockScreen({
             <div className="card-b" style={{ maxHeight: "none" }}>
               {([
                 ["Trend",            trendTxt],
-                ["Support / Resist.", hi != null
-                  ? (<>52-week high <b>${nf(hi)}</b>{lo != null ? <>; 52-week low <b>${nf(lo)}</b></> : null}.</>)
-                  : "Support/resistance levels not available."],
+                ["Support / Resist.", srText],
                 ["MA posture",       maTxt],
                 ["Rel. strength",    rs != null
                   ? (<>Relative-strength rank <b className={rs >= 70 ? "up" : rs < 40 ? "down" : ""}>{rs}/99</b> vs the market — {rs >= 70 ? "group leader." : rs < 40 ? "lagging the tape." : "roughly in line."}</>)
@@ -2726,29 +2744,49 @@ export function StockScreen({
               .pop() ?? null;
             const yearAgoIso = new Date(Date.parse(`${etTodayIso()}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10);
             const exDiv = latestExDiv && latestExDiv >= yearAgoIso ? latestExDiv : null;
-            const target = consensusDoc?.priceTargetConsensus ?? null;
+            const target = consensusDoc?.priceTargetConsensus != null && consensusDoc.priceTargetConsensus > 0 ? consensusDoc.priceTargetConsensus : null;
             const targetUp = target != null && dispPrice != null && dispPrice > 0 ? (target - dispPrice) / dispPrice * 100 : null;
-            type Row = { k: string; v: ReactNode | null; delta?: { txt: string; up: boolean } | null };
+            type Chip = { txt: string; tone: "warn" | "cool" | "flat" };
+            type Row = { k: string; v: ReactNode | null; chip?: Chip | null };
             // Next fiscal year's consensus EPS (the first starred year in Financials).
             const nextFyEps = forwardAnnualEstimates(financialsDoc)[0]?.epsEstimate ?? null;
             const trailingPe = eps != null && eps > 0 ? data.peRatio : null;
             const fwdPe = forwardPe(dispPrice, nextFyEps, trailingPe);
             const peg = pegRatio(trailingPe, eps, nextFyEps);
-            const fundamentalRows: Row[] = [
-              { k: "Market cap",    v: mc != null ? cap(mc) : null },
-              { k: "P/E ratio",     v: eps != null && eps <= 0 ? "n/a" : (data.peRatio != null ? data.peRatio.toFixed(2) : null) },
-              { k: "Forward P/E",   v: fwdPe != null ? fwdPe.toFixed(2) : (nextFyEps != null && nextFyEps <= 0 ? "n/a" : null) },
-              { k: "PEG ratio",     v: peg != null ? peg.toFixed(2) : (trailingPe != null && nextFyEps != null ? "n/a" : null) },
+            // Beta in words: how much the stock swings against the market.
+            const betaVal = [data.beta, (keyStats as any)?.beta, (liveCompany as any)?.beta]
+              .map(b => (b != null ? Number(b) : null))
+              .find((b): b is number => b != null && Number.isFinite(b)) ?? null;
+            const betaChip: Chip | null = betaVal == null ? null
+              : betaVal < 0 ? { txt: "Moves against market", tone: "cool" }
+              : betaVal > 1.2 ? { txt: "More volatile than market", tone: "warn" }
+              : betaVal < 0.8 ? { txt: "Less volatile than market", tone: "cool" }
+              : { txt: "In line with market", tone: "flat" };
+            const peText = eps != null && eps <= 0 ? "n/a" : (data.peRatio != null ? data.peRatio.toFixed(2) : null);
+            const fwdPeText = fwdPe != null ? fwdPe.toFixed(2) : (nextFyEps != null && nextFyEps <= 0 ? "n/a" : null);
+            const valuationRows: Row[] = [
               { k: "EPS (TTM)",     v: eps != null ? "$" + eps.toFixed(2) : null },
+              { k: "PEG ratio",     v: peg != null ? peg.toFixed(2) : (trailingPe != null && nextFyEps != null ? "n/a" : null) },
+              { k: "Beta",          v: betaVal != null ? betaVal.toFixed(2) : null, chip: betaChip },
               // Forward-annualized (latest declared rate × frequency ÷ price).
               { k: "Dividend (fwd)", v: divMetrics.isPayer
                   ? (divMetrics.forwardPerShare != null
-                      ? `$${divMetrics.forwardPerShare.toFixed(2)}${divMetrics.forwardYieldPct != null ? ` (${divMetrics.forwardYieldPct.toFixed(2)}%)` : ""}`
+                      ? <>${divMetrics.forwardPerShare.toFixed(2)}{divMetrics.forwardYieldPct != null && <span className="sd-ks-dim"> ({divMetrics.forwardYieldPct.toFixed(2)}%)</span>}</>
                       : divMetrics.forwardYieldPct != null ? divMetrics.forwardYieldPct.toFixed(2) + "%" : null)
                   : "None" },
               { k: "Ex-dividend date", v: exDiv ? fmtDate(exDiv) : (divMetrics.isPayer ? null : "None") },
-              { k: "Beta",          v: data.beta != null ? data.beta.toFixed(2) : ((keyStats as any)?.beta != null ? Number((keyStats as any).beta).toFixed(2) : ((liveCompany as any)?.beta != null ? Number((liveCompany as any).beta).toFixed(2) : null)) },
-              { k: "Avg volume (20D)", v: avgVol20 != null ? Math.round(avgVol20).toLocaleString("en-US") : null },
+            ];
+            const tradingRows: Row[] = [
+              { k: "Open",          v: dayBar ? px(dayBar.o) : null },
+              { k: "Previous close", v: prevClose != null ? px(prevClose) : null },
+              { k: "Day's range",   v: dayBar ? `${px(dayBar.l)} – ${px(dayBar.h)}` : null },
+              { k: "52-week range", v: hi != null && lo != null ? `${px(lo)} – ${px(hi)}` : null },
+              { k: "Off 52W high / low", v: offHigh52Shown != null || offLow52Shown != null
+                  ? <><span className={offHigh52Shown != null && offHigh52Shown < 0 ? "down" : undefined}>{offHigh52Shown != null ? offHigh52Shown.toFixed(1) + "%" : "—"}</span>
+                      {" / "}<span className="up">{offLow52Shown != null ? "+" + offLow52Shown.toFixed(1) + "%" : "—"}</span></>
+                  : null },
+            ];
+            const companyRows: Row[] = [
               { k: "Sector",        v: data.sector ? titleCaseLabel(data.sector) : null },
               { k: "Industry",      v: data.industry ? titleCaseLabel(data.industry) : null },
               { k: "CEO",           v: liveCompany?.ceo ?? (keyStats as any)?.ceo ?? (data as any)?.ceo ?? null },
@@ -2759,202 +2797,264 @@ export function StockScreen({
                   return /^\d{4}-\d{2}-\d{2}$/.test(d) && d > "1900-12-31" ? fmtDate(d) : null;
                 })() },
             ];
-            const tradingRows: Row[] = [
-              { k: "Today's volume", v: sessionVol != null ? Math.round(sessionVol).toLocaleString("en-US") : null },
-              { k: "Open",          v: dayBar ? px(dayBar.o) : null },
-              { k: "Previous close", v: prevClose != null ? px(prevClose) : null },
-              { k: "Day's range",   v: dayBar ? `${px(dayBar.l)} – ${px(dayBar.h)}` : null },
-              { k: "52-week range", v: hi != null && lo != null ? `${px(lo)} – ${px(hi)}` : null },
-              { k: "Off 52W high / low", v: offHigh52Shown != null || offLow52Shown != null
-                  ? <><span className={offHigh52Shown != null && offHigh52Shown < 0 ? "down" : undefined}>{offHigh52Shown != null ? offHigh52Shown.toFixed(1) + "%" : "—"}</span>
-                      {" / "}<span className="up">{offLow52Shown != null ? "+" + offLow52Shown.toFixed(1) + "%" : "—"}</span></>
-                  : null },
-              { k: "Analysts consensus", v: consensusDoc?.consensus
-                  ? <span style={{ color: consensusTone(consensusDoc.consensus) }}>{consensusDoc.consensus}</span>
-                  : null },
-              { k: "Price target",  v: target != null ? px(target) : null,
-                delta: targetUp != null ? { txt: pct(targetUp), up: targetUp >= 0 } : null },
-              { k: "Next earnings date", v: erDate !== "—" ? <>{fmtDate(erDate)}{!isErConfirmed && <span className="pill" style={{ marginLeft: 6, fontSize: ".65rem", padding: "1px 5px", background: "var(--surface-3)", color: "var(--text-dim-solid)" }}>Estimated</span>}</> : null },
-            ];
-            // Three parts side by side (8 / 7 / 8 rows): valuation and payout,
-            // trading, then the company and what analysts think of it.
-            const byKey = new Map([...fundamentalRows, ...tradingRows].map(r => [r.k, r] as const));
-            const part = (...keys: string[]) => keys.map(k => byKey.get(k)).filter((r): r is Row => r != null);
-            const valuationPart = part("Market cap", "P/E ratio", "Forward P/E", "PEG ratio", "EPS (TTM)", "Dividend (fwd)", "Ex-dividend date", "Beta");
-            const tradingPart = part("Today's volume", "Avg volume (20D)", "Open", "Previous close", "Day's range", "52-week range", "Off 52W high / low");
-            const companyPart = part("Sector", "Industry", "CEO", "Employees", "Listing date", "Next earnings date", "Analysts consensus", "Price target");
-            const col = (rows: Row[]) => (
+            // Volume: today's session against the 20-day average.
+            const compactVol = (n: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+            const volRatio = sessionVol != null && avgVol20 != null && avgVol20 > 0 ? sessionVol / avgVol20 : null;
+            const volWord = volRatio == null ? null : volRatio < 0.7 ? "Light day" : volRatio > 1.3 ? "Heavy day" : "Normal day";
+            // Next earnings: the date, whether it is confirmed, and how far off it is.
+            const erDays = erDate !== "—" && /^\d{4}-\d{2}-\d{2}/.test(erDate)
+              ? Math.round((Date.parse(`${erDate.slice(0, 10)}T00:00:00Z`) - Date.parse(`${etTodayIso()}T00:00:00Z`)) / 86_400_000)
+              : null;
+            const erWhen = erDays == null ? null
+              : erDays === 0 ? "today" : erDays === 1 ? "tomorrow"
+              : erDays > 1 ? `in ${erDays} days` : `${-erDays} days ago`;
+            const erTag = `${isErConfirmed ? "Confirmed" : "Est."}${erWhen ? ` · ${erWhen}` : ""}`;
+            const kv = (rows: Row[]) => (
               <dl className="sd-kv">
                 {rows.map(r => (
                   <div key={r.k} className="sd-kv-row">
                     <dt>{r.k}</dt>
                     <dd>
+                      {r.v != null && r.chip && <span className={`sd-ks-chip ${r.chip.tone}`}>{r.chip.txt}</span>}
                       {r.v ?? <NotAvailable />}
-                      {r.v != null && r.delta && <span className={`sd-kv-delta ${r.delta.up ? "up" : "down"}`}>{r.delta.txt}</span>}
                     </dd>
                   </div>
                 ))}
               </dl>
             );
-            // Key levels (pivots): moved here from the AI Read rail. The same two
-            // lists, laid out as two parts side by side in the Key statistics
-            // style (the rail's narrow row layout would stretch across the full
-            // width), and the same "View all" drawer.
-            const pivotWeekly = klWeekly;
-            const pivotRows = (["R2", "R1", "Pivot", "S1", "S2"] as const).map(label => ({
-              k: label,
-              v: pivotWeekly ? ({ R2: pivotWeekly.r2, R1: pivotWeekly.r1, Pivot: pivotWeekly.pivot, S1: pivotWeekly.s1, S2: pivotWeekly.s2 } as Record<string, number | null>)[label] : null,
-              tone: label.startsWith("R") ? "var(--down)" : label.startsWith("S") ? "var(--up)" : "var(--text-hi)",
-            }));
-            const rangeRows = ([
-              ["52W High", hi,     isUp ? "up"   : "dim"],
-              ["EMA 50",   ema50,  ema50 == null || sigPx == null ? "dim" : sigPx > ema50 ? "up" : "down"],
-              ["SMA 200",  sma200, sma200 == null || sigPx == null ? "dim" : sigPx > sma200 ? "up" : "down"],
-              ["52W Low",  lo,     isUp ? "dim"  : "down"],
-            ] as [string, number | null, string][]);
+            // Technicals: one card, three panels (Key levels, Indicators with the
+            // technical rating, Stock splits). Key levels are the weekly pivots plus
+            // the EMA 50 / SMA 200, listed high to low like a price ladder.
+            type Level = { k: string; sub?: string; v: number | null; tone: string };
+            const levelRows: Level[] = ([
+              { k: "R2",      sub: "pivot", v: klWeekly?.r2 ?? null,    tone: "var(--down)" },
+              { k: "R1",      sub: "pivot", v: klWeekly?.r1 ?? null,    tone: "var(--down)" },
+              { k: "Pivot",                 v: klWeekly?.pivot ?? null, tone: "var(--text-hi)" },
+              { k: "S1",      sub: "pivot", v: klWeekly?.s1 ?? null,    tone: "var(--up)" },
+              { k: "S2",      sub: "pivot", v: klWeekly?.s2 ?? null,    tone: "var(--up)" },
+              { k: "EMA 50",                v: ema50,                   tone: "var(--text-hi)" },
+              { k: "SMA 200",               v: sma200,                  tone: "var(--text-hi)" },
+            ] as Level[]).sort((a, b) => (a.v == null ? 1 : 0) - (b.v == null ? 1 : 0) || (b.v ?? 0) - (a.v ?? 0));
+            // Indicator readings in words. Neutral reads are quiet, stretched ones
+            // (overbought / oversold) are coloured, "near" the edge is amber.
+            type Ind = { k: string; v: string | null; word: string; tone: string };
+            const quiet = "var(--text)";
+            const indList: Ind[] = [
+              { k: "RSI (14)", v: rsi != null ? rsi.toFixed(1) : null,
+                word: rsi == null ? "" : rsi > 70 ? "Overbought" : rsi < 30 ? "Oversold" : "Neutral",
+                tone: rsi == null ? quiet : rsi > 70 ? "var(--down)" : rsi < 30 ? "var(--up)" : quiet },
+              { k: "MACD (12, 26)", v: macd != null ? macd.toFixed(1) : null,
+                word: macdBuy == null ? "" : macdBuy ? "Bullish momentum" : "Bearish momentum",
+                tone: macdBuy == null ? quiet : macdBuy ? "var(--up)" : "var(--down)" },
+              { k: "Stochastic %K", v: stochKv != null ? stochKv.toFixed(1) : null,
+                word: stochKv == null ? "" : stochKv > 80 ? "Overbought" : stochKv >= 70 ? "Near overbought" : stochKv < 20 ? "Oversold" : stochKv <= 30 ? "Near oversold" : "Neutral",
+                tone: stochKv == null ? quiet : stochKv > 80 ? "var(--down)" : stochKv >= 70 ? "var(--warn)" : stochKv < 20 ? "var(--up)" : stochKv <= 30 ? "var(--warn)" : quiet },
+              { k: "ADX (14)", v: adx14 != null ? adx14.toFixed(1) : null,
+                word: adx14 == null ? "" : adx14 > 25 ? "Strong trend" : adx14 < 20 ? "Weak trend" : "Moderate trend",
+                tone: quiet },
+            ];
+            // Technical rating: every oscillator and moving-average vote, summed.
+            const tAll = techRating?.all ?? null;
+            const tTotal = tAll ? tAll.buy + tAll.neutral + tAll.sell : 0;
+            const ratingWord = ({ "Strong Buy": "Strongly bullish", Buy: "Mostly bullish", Neutral: "Mixed", Sell: "Mostly bearish", "Strong Sell": "Strongly bearish" } as Record<string, string>)[rating] ?? rating;
+            const splitList = [...(splitsDoc?.splits ?? [])]
+              .sort((a, b) => b.executionDate.localeCompare(a.executionDate))
+              .slice(0, 5);
             return (<>
               <div className="card">
                 <div className="card-h">
                   <h3>Key statistics</h3>
                   <VendorTag v={["fmp", "polygon"]} />
                 </div>
-                <div className="sd-kv-grid">
-                  {col(valuationPart)}
-                  {col(tradingPart)}
-                  {col(companyPart)}
+                <div className="sd-ks-grid">
+                  <section className="sd-ks-panel" aria-label="Valuation">
+                    <div className="sd-ks-head">
+                      <h4 className="sd-ks-title">Valuation</h4>
+                      <div className="sd-ks-cap"><span>Market cap</span><b>{mc != null ? cap(mc) : <NotAvailable />}</b></div>
+                    </div>
+                    <div className="sd-ks-tiles">
+                      <div className="sd-ks-tile"><span>P/E ratio</span><b>{peText ?? <NotAvailable />}</b></div>
+                      <div className="sd-ks-tile"><span>Forward P/E</span><b>{fwdPeText ?? <NotAvailable />}</b></div>
+                    </div>
+                    {kv(valuationRows)}
+                  </section>
+
+                  <section className="sd-ks-panel" aria-label="Trading">
+                    <div className="sd-ks-head"><h4 className="sd-ks-title">Trading</h4></div>
+                    {kv(tradingRows)}
+                    <div className="sd-ks-vol">
+                      <div className="sd-ks-vol-h">
+                        <span className="k">Volume</span>
+                        {volWord != null && volRatio != null && (
+                          <span className="sd-ks-vol-note">{volWord} · <b>{Math.round(volRatio * 100)}%</b> of 20D avg</span>
+                        )}
+                      </div>
+                      {volRatio != null && (
+                        <div className="sd-ks-bar" role="img" aria-label={`Volume is ${Math.round(volRatio * 100)}% of the 20-day average`}>
+                          <i style={{ width: `${Math.min(volRatio, 1) * 100}%` }} />
+                        </div>
+                      )}
+                      <div className="sd-ks-vol-f">
+                        <span>Today <b>{sessionVol != null ? compactVol(sessionVol) : <NotAvailable />}</b></span>
+                        <span>20D avg <b>{avgVol20 != null ? compactVol(avgVol20) : <NotAvailable />}</b></span>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="sd-ks-panel" aria-label="Analysts and events">
+                    <div className="sd-ks-head"><h4 className="sd-ks-title">Analysts &amp; events</h4></div>
+                    <div className="sd-ks-target">
+                      <div>
+                        <span className="cap">Price target</span>
+                        <b className="big">{target != null ? px(target) : <NotAvailable />}</b>
+                      </div>
+                      <div className="side">
+                        {consensusDoc?.consensus && (
+                          <span className="sd-ks-chip" style={{ color: consensusTone(consensusDoc.consensus) }}>
+                            Analysts consensus: {consensusDoc.consensus}
+                          </span>
+                        )}
+                        {targetUp != null && (
+                          <span className={`sd-ks-upside ${targetUp >= 0 ? "up" : "down"}`}>{pct(targetUp)} {targetUp >= 0 ? "upside" : "downside"}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="sd-ks-next">
+                      <span className="k">Next earnings</span>
+                      {erDate !== "—"
+                        ? <span className="v"><b>{fmtDate(erDate)}</b><i className="sd-ks-chip flat">{erTag}</i></span>
+                        : <NotAvailable />}
+                    </div>
+                    <h5 className="sd-ks-sub">Company</h5>
+                    {kv(companyRows)}
+                  </section>
                 </div>
               </div>
-              {!isEtf && (
-                <div className="card">
-                  <div className="card-h"><h3>Stock splits</h3><VendorTag v={["fmp", "polygon"]} /></div>
-                  {splitsDoc && splitsDoc.splits.length > 0 ? splitsDoc.splits.slice(0, 5).map(x => (
-                    <div key={x.executionDate} className="sd-row">
-                      <span className="grow num">{x.executionDate}</span>
-                      <span className="num">{x.splitFrom}:{x.splitTo}</span>
-                    </div>
-                  )) : (
-                    <div className="sd-note" style={{ paddingBottom: 14 }}>No splits on record.</div>
-                  )}
-                </div>
-              )}
-
               <div className="card">
                 <div className="card-h">
-                  <h3>Key levels (pivots)</h3>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <VendorTag v={["fmp", "polygon"]} />
-                    <span className="link" onClick={() => setInnerDrawer("keylevels")}>View all →</span>
-                  </div>
+                  <h3>Technicals</h3>
+                  <VendorTag v={["fmp", "polygon"]} />
                 </div>
-                <div className="sd-kv-grid">
-                  <div>
-                    <h6 className="sd-sec">Weekly pivots</h6>
-                    <dl className="sd-kv">
-                      {pivotRows.map(r => (
-                        <div key={r.k} className="sd-kv-row">
-                          <dt style={{ color: r.tone }}>{r.k}</dt>
-                          <dd>{r.v != null ? `$${r.v.toFixed(2)}` : <NotAvailable />}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                  <div>
-                    <h6 className="sd-sec">Moving averages &amp; range</h6>
-                    {hi == null && lo == null && ema50 == null && sma200 == null ? (
-                      <DataState loading={liveCompanyLoading || yearBarsLoading} label="No historical price data synced for this ticker yet." />
+                <div className="sd-ks-grid sd-tc-grid">
+                  <section className="sd-ks-panel sd-tc-panel" aria-label="Key levels">
+                    <div className="sd-ks-head">
+                      <h4 className="sd-ks-title">Key levels</h4>
+                      <span className="sd-tc-sub">High to low</span>
+                    </div>
+                    {levelRows.every(r => r.v == null) ? (
+                      <DataState loading={liveCompanyLoading || yearBarsLoading} label="No price levels synced for this ticker yet." />
                     ) : (
                       <dl className="sd-kv">
-                        {rangeRows.map(x => (
-                          <div key={x[0]} className="sd-kv-row">
-                            <dt>{x[0]}</dt>
-                            <dd style={{ color: x[2] === "dim" ? "var(--text-hi)" : `var(--${x[2]})` }}>
-                              {x[1] != null ? `$${nf(x[1])}` : <NotAvailable />}
-                            </dd>
+                        {levelRows.map(r => (
+                          <div key={r.k} className="sd-kv-row">
+                            <dt>
+                              {r.sub
+                                ? <><b style={{ color: r.tone }}>{r.k}</b> <small style={{ color: r.tone }}>{r.sub}</small></>
+                                : r.k}
+                            </dt>
+                            <dd style={{ color: r.tone }}>{r.v != null ? `$${r.v.toFixed(2)}` : <NotAvailable />}</dd>
                           </div>
                         ))}
                       </dl>
                     )}
-                  </div>
+                  </section>
+
+                  <section className="sd-ks-panel sd-tc-panel" aria-label="Indicators">
+                    <div className="sd-ks-head">
+                      <h4 className="sd-ks-title">Indicators</h4>
+                      <span className="sd-tc-sub">Daily</span>
+                    </div>
+                    <div className="sd-tc-ind">
+                      {indList.map(r => (
+                        <div key={r.k} className="sd-kv-row sd-tc-ind-row">
+                          <span className="k">{r.k}</span>
+                          <span className="v">{r.v ?? <NotAvailable />}</span>
+                          <span className="w" style={{ color: r.tone }}>{r.word}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="sd-ks-vol sd-tc-rating">
+                      <div className="sd-ks-vol-h">
+                        <span className="k">Technical rating<small>{ratingBasis}{tTotal > 0 ? ` · ${tTotal} signals` : ""}</small></span>
+                        <span className="verdict" style={{ color: ac(rating.replace("Strong ", "")) }}>{ratingWord}</span>
+                      </div>
+                      {tAll && tTotal > 0 && (<>
+                        <div className="sd-tc-seg" role="img" aria-label={`${tAll.buy} bullish, ${tAll.neutral} neutral, ${tAll.sell} bearish`}>
+                          {tAll.buy > 0 && <i style={{ flex: tAll.buy, background: "var(--up)" }} />}
+                          {tAll.neutral > 0 && <i style={{ flex: tAll.neutral, background: "var(--text-dim-solid)" }} />}
+                          {tAll.sell > 0 && <i style={{ flex: tAll.sell, background: "var(--down)" }} />}
+                        </div>
+                        <div className="sd-tc-counts">
+                          <span><b style={{ color: "var(--up)" }}>{tAll.buy}</b> bullish</span>
+                          <span><b style={{ color: "var(--text-hi)" }}>{tAll.neutral}</b> neutral</span>
+                          <span><b style={{ color: "var(--down)" }}>{tAll.sell}</b> bearish</span>
+                        </div>
+                      </>)}
+                    </div>
+                  </section>
+
+                  {!isEtf && (
+                    <section className="sd-ks-panel sd-tc-panel" aria-label="Stock splits">
+                      <div className="sd-ks-head">
+                        <h4 className="sd-ks-title">Stock splits</h4>
+                        <span className="sd-tc-sub">Most recent first</span>
+                      </div>
+                      {splitList.length > 0 ? (
+                        <dl className="sd-kv">
+                          {splitList.map(x => (
+                            <div key={x.executionDate} className="sd-kv-row">
+                              <dt className="sd-tc-mono">{fmtDate(x.executionDate)}</dt>
+                              <dd>{x.splitTo}-for-{x.splitFrom}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        <div className="sd-note" style={{ padding: "12px 0 4px" }}>No splits on record.</div>
+                      )}
+                    </section>
+                  )}
+                </div>
+                <div className="sd-tc-foot">
+                  <span>Pivots are weekly; indicators and moving averages use daily bars. For information only, not investment advice.</span>
+                  <span className="sd-tc-links">
+                    <span className="link" onClick={() => setInnerDrawer("keylevels")}>All key levels →</span>
+                  </span>
                 </div>
               </div>
-
-              {/* Technical rating + Indicators: moved here from the AI Read rail,
-                  side by side (they stack when the column is narrow). */}
+              {/* Technical rating: the gauge, analyst consensus and price target. */}
               <div className="sd-two">
-                <div className="card">
-                  <div className="card-h">
-                    <h3>Technical rating</h3>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <VendorTag v={["fmp", "polygon"]} />
-                      <span className="link" onClick={() => setInnerDrawer("techrating")}>View all →</span>
-                    </div>
-                  </div>
-                  <div className="sd-gauge">
-                    <div className="cap">Summary · {ratingBasis}</div>
-                    <TrGauge val={gv} label={rating} />
-                    {techRating && <RatingTally t={techRating.all} />}
-                  </div>
-                  {consensusDoc && (<>
-                    <div className="sd-consensus">
-                      <div className="cap">Analyst consensus</div>
-                      <div className="big" style={{ color: consensusTone(consensusDoc.consensus) }}>{consensusDoc.consensus}</div>
-                      <div className="split">
-                        <span style={{ color: "var(--down)" }}><i>Sell</i>{consensusDoc.sell + consensusDoc.strongSell}</span>
-                        <span style={{ color: "var(--text-dim-solid)" }}><i>Hold</i>{consensusDoc.hold}</span>
-                        <span style={{ color: "var(--up)" }}><i>Buy</i>{consensusDoc.strongBuy + consensusDoc.buy}</span>
+                  <div className="card">
+                    <div className="card-h">
+                      <h3>MarketCatalyst Technical rating</h3>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <VendorTag v={["fmp", "polygon"]} />
+                        <span className="link" onClick={() => setInnerDrawer("techrating")}>View all →</span>
                       </div>
                     </div>
-                    {consensusDoc.priceTargetConsensus != null && consensusDoc.priceTargetConsensus > 0 && (
-                      <div className="sd-target">
-                        <div><span>Target</span>${consensusDoc.priceTargetConsensus.toFixed(0)}</div>
-                        {dispPrice != null && dispPrice > 0 && (
-                          <div>
-                            <span>Upside</span>
-                            <b style={{ color: consensusDoc.priceTargetConsensus >= dispPrice ? "var(--up)" : "var(--down)" }}>
-                              {consensusDoc.priceTargetConsensus >= dispPrice ? "+" : ""}{(((consensusDoc.priceTargetConsensus - dispPrice) / dispPrice) * 100).toFixed(1)}%
-                            </b>
-                          </div>
-                        )}
-                        {consensusDoc.priceTargetLow != null && consensusDoc.priceTargetLow > 0 && consensusDoc.priceTargetHigh != null && consensusDoc.priceTargetHigh > 0 && (
-                          <div><span>Range</span>${consensusDoc.priceTargetLow.toFixed(0)}–${consensusDoc.priceTargetHigh.toFixed(0)}</div>
-                        )}
-                      </div>
-                    )}
-                  </>)}
-                </div>
-
-                <div className="card">
-                  <div className="card-h">
-                    <h3>Indicators</h3>
-                    <VendorTag v={["fmp", "polygon"]} />
-                  </div>
-                  {indRows.map(r => (
-                    <div key={r[0]} className="sd-ind">
-                      <span className="name">
-                        {r[0]}
-                        {r[0] === "RSI (14)" && rsiSeries && rsiSeries.length > 1 && (() => {
-                          const pts = rsiSeries.slice(-40);
-                          const W = 62, H = 16;
-                          const d = pts
-                            .map((v, i) => `${(i / (pts.length - 1)) * W},${H - (Math.min(100, Math.max(0, v)) / 100) * H}`)
-                            .join(" ");
-                          return (
-                            <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ marginLeft: 8, verticalAlign: "middle", overflow: "visible" }} aria-hidden="true">
-                              <line x1="0" y1={H - 0.7 * H} x2={W} y2={H - 0.7 * H} stroke="var(--border-soft)" strokeWidth="1" />
-                              <line x1="0" y1={H - 0.3 * H} x2={W} y2={H - 0.3 * H} stroke="var(--border-soft)" strokeWidth="1" />
-                              <polyline points={d} fill="none" stroke="var(--ai)" strokeWidth="1.2" strokeLinejoin="round" strokeLinecap="round" />
-                            </svg>
-                          );
-                        })()}
-                      </span>
-                      <span className="val">{r[1] ?? <NotAvailable />}</span>
-                      <span className="verdict" style={{ color: ac(r[2]) }}>{r[2]}</span>
+                    <div className="sd-gauge">
+                      <div className="cap">Summary · {ratingBasis}</div>
+                      <TrGauge val={gv} label={rating} />
+                      {techRating && <RatingTally t={techRating.all} />}
                     </div>
-                  ))}
-                  <div className="sd-foot">
-                    RSI/MACD/Stoch %K/ADX from technical-indicators.job · RSI sparkline is the last 40 sessions on a 0-100 scale with the 30/70 bands marked · EMA/SMA computed from a year of daily bars. Indicators only — not investment advice.
+                    {consensusDoc && (<>
+                      {consensusDoc.priceTargetConsensus != null && consensusDoc.priceTargetConsensus > 0 && (
+                        <div className="sd-target">
+                          <div><span>Target</span>${consensusDoc.priceTargetConsensus.toFixed(0)}</div>
+                          {dispPrice != null && dispPrice > 0 && (
+                            <div>
+                              <span>Upside</span>
+                              <b style={{ color: consensusDoc.priceTargetConsensus >= dispPrice ? "var(--up)" : "var(--down)" }}>
+                                {consensusDoc.priceTargetConsensus >= dispPrice ? "+" : ""}{(((consensusDoc.priceTargetConsensus - dispPrice) / dispPrice) * 100).toFixed(1)}%
+                              </b>
+                            </div>
+                          )}
+                          {consensusDoc.priceTargetLow != null && consensusDoc.priceTargetLow > 0 && consensusDoc.priceTargetHigh != null && consensusDoc.priceTargetHigh > 0 && (
+                            <div><span>Range</span>${consensusDoc.priceTargetLow.toFixed(0)}–${consensusDoc.priceTargetHigh.toFixed(0)}</div>
+                          )}
+                        </div>
+                      )}
+                    </>)}
                   </div>
-                </div>
               </div>
             </>);
           })()}
@@ -2968,9 +3068,7 @@ export function StockScreen({
               <div className="card-b" style={{ maxHeight: "none" }}>
                 {([
                   ["Trend",            trendTxt],
-                  ["Support / Resist.", hi != null
-                    ? (<>52-week high <b>${nf(hi)}</b>{lo != null ? <>; 52-week low <b>${nf(lo)}</b></> : null}.</>)
-                    : "Support/resistance levels not available."],
+                  ["Support / Resist.", srText],
                   ["MA posture",       maTxt],
                   ["Rel. strength",    rs != null
                     ? (<>Relative-strength rank <b className={rs >= 70 ? "up" : rs < 40 ? "down" : ""}>{rs}/99</b> vs the market — {rs >= 70 ? "group leader." : rs < 40 ? "lagging the tape." : "roughly in line."}</>)
@@ -3005,7 +3103,7 @@ export function StockScreen({
                     const a = aiAnalysis.analysis!;
                     return (
                       <>
-                        {a.headline && <div style={{ fontSize: ".86rem", fontWeight: 500, color: "var(--text-hi)", margin: "2px 0 8px" }}>{a.headline}</div>}
+                        {a.headline && <div className="sd-ai-headline">{a.headline}</div>}
                         {a.volatility && (
                           <div className="ai-line"><span className="k">Volatility</span><span className="v"><b style={{ color: "var(--text-hi)", textTransform: "capitalize" }}>{a.volatility.flag}</b> — {a.volatility.note}</span></div>
                         )}
@@ -3124,7 +3222,7 @@ export function StockScreen({
                         } />
                       </div>
                     ) : (<>
-                      <div className="sd-chart"><EarnIncChart inc={inc} /></div>
+                      <div className="sd-chart"><EarnIncChart inc={inc} height={200} /></div>
                       <div className="sd-foot"><IncLegend /></div>
                     </>)}
                   </div>
@@ -3238,12 +3336,9 @@ export function StockScreen({
               {allSymInsiderTxns.length > 0 && (() => {
                 const today = etTodayIso();
                 const windows = [summarizeInsiders(allSymInsiderTxns, today, 30), summarizeInsiders(allSymInsiderTxns, today, 90)];
-                const lead = windows[0].buys + windows[0].sells > 0 ? windows[0] : windows[1];
-                const tone = lead.netValue > 0 ? "var(--up)" : lead.netValue < 0 ? "var(--down)" : "var(--text-hi)";
                 return (
                   <div className="card" style={{ width: "100%" }}>
                     <div className="card-b">
-                      <div style={{ fontSize: ".95rem", fontWeight: 700, color: tone, marginBottom: 10 }}>{lead.verdict}</div>
                       <table className="sd-ftab" style={{ width: "100%" }}>
                         <thead>
                           <tr><th></th><th>Buys</th><th>Sells</th><th>Bought</th><th>Sold</th><th>Net</th><th>Insiders buying / selling</th></tr>

@@ -33,6 +33,8 @@ describe("a zero consensus target is no target elsewhere too", () => {
   it("stock page: Target and Range show only for a positive target", () => {
     assert.equal((stock.match(/consensusDoc\.priceTargetConsensus != null && consensusDoc\.priceTargetConsensus > 0 &&/g) || []).length, 2);
     assert.equal((stock.match(/consensusDoc\.priceTargetLow != null && consensusDoc\.priceTargetLow > 0 &&/g) || []).length, 2);
+    // The Overview's Key statistics price target (and its upside) uses the same rule.
+    assert.match(stock, /const target = consensusDoc\?\.priceTargetConsensus != null && consensusDoc\.priceTargetConsensus > 0 \? consensusDoc\.priceTargetConsensus : null;/);
   });
   it("Earnings Hub: a 0 consensus is treated as no price target", () => {
     assert.equal((earnings.match(/const pt = c\?\.priceTargetConsensus != null && c\.priceTargetConsensus > 0 \? c\.priceTargetConsensus : null;/g) || []).length, 2);

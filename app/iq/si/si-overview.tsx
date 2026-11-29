@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { OVX_OVERVIEW_CSS } from "./si-redesign-css";
 import { splitFigures, type ReadSection } from "./si-headline";
 
@@ -12,6 +12,45 @@ import { splitFigures, type ReadSection } from "./si-headline";
  * This file only draws. Every number and sentence arrives through `OverviewData`, built from the stock's
  * real data in stock-intelligence.tsx; a part with no data is left out rather than filled in.
  */
+
+/**
+ * The MarketCatalyst read headline, kept on one line: it starts at the full 28px and steps down to a
+ * 17px floor until the sentence fits the card's width. A sentence that still does not fit at 17px
+ * (or any screen up to 700px wide, where one line would be unreadably small) wraps as before.
+ */
+function FitHeadline({ text }: { text: string }) {
+  const h = useRef<HTMLHeadingElement>(null);
+  const s = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const hEl = h.current;
+    const sEl = s.current;
+    if (!hEl || !sEl) return;
+    const fit = () => {
+      hEl.style.fontSize = "";
+      hEl.style.whiteSpace = "";
+      if (window.matchMedia("(max-width: 700px)").matches) return;
+      const room = hEl.clientWidth - parseFloat(getComputedStyle(hEl).paddingRight || "0");
+      if (room <= 0) return;
+      hEl.style.whiteSpace = "nowrap";
+      let size = 28;
+      while (size > 17 && sEl.getBoundingClientRect().width > room) {
+        size -= 1;
+        hEl.style.fontSize = `${size}px`;
+      }
+      if (sEl.getBoundingClientRect().width > room) hEl.style.whiteSpace = "";
+    };
+    fit();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    ro?.observe(hEl);
+    if (typeof document !== "undefined" && document.fonts?.ready) document.fonts.ready.then(fit);
+    return () => ro?.disconnect();
+  }, [text]);
+  return (
+    <h2 ref={h} className="ovx-h">
+      <span ref={s}>{text}</span>
+    </h2>
+  );
+}
 
 export type Tone = "up" | "down" | "flat";
 export type PaneId = "read" | "fund" | "tech" | "moved" | "could";
@@ -103,6 +142,8 @@ export function growthHeadline(series: GrowthSeries | undefined, mode: "yoy" | "
 
 const PLOT_H = 250;
 const PLOT_PAD = 22;
+/** One bar's width: 42% of its quarter's column (so a pair nearly fills it, leaving a small gap to the next quarter), at most 88px on a very wide chart. */
+const BAR_W = "min(88px, 42%)";
 
 function GrowthChart({ series, mode }: { series: GrowthSeries[]; mode: "yoy" | "qoq" }) {
   const quarters = series[0]?.rows.length ?? 0;
@@ -133,7 +174,7 @@ function GrowthChart({ series, mode }: { series: GrowthSeries[]; mode: "yoy" | "
               {series.map((s, si) => {
                 const v = values[si][col];
                 const left =
-                  series.length === 2 ? (si === 0 ? "calc(50% - min(52px, 38%) - 2px)" : "calc(50% + 2px)") : "calc(50% - min(26px, 19%))";
+                  series.length === 2 ? (si === 0 ? `calc(50% - ${BAR_W} - 2px)` : "calc(50% + 2px)") : `calc(50% - ${BAR_W} / 2)`;
                 const labelColor =
                   v == null
                     ? "var(--ov-sub)"
@@ -148,7 +189,7 @@ function GrowthChart({ series, mode }: { series: GrowthSeries[]; mode: "yoy" | "
                         : "var(--ov-body)";
                 if (v == null) {
                   return (
-                    <span key={s.key} className="ovx-bv" style={{ left, width: "min(52px, 38%)", bottom: baseline + 4, color: labelColor }}>
+                    <span key={s.key} className="ovx-bv" style={{ left, width: BAR_W, bottom: baseline + 4, color: labelColor }}>
                       {"—"}
                     </span>
                   );
@@ -158,11 +199,11 @@ function GrowthChart({ series, mode }: { series: GrowthSeries[]; mode: "yoy" | "
                   <Fragment key={s.key}>
                     <i
                       className={`ovx-bar${v < 0 ? " n" : ""}`}
-                      style={{ left, width: "min(52px, 38%)", height: h, bottom: v >= 0 ? baseline : baseline - h, background: barColor(s.key, latest) }}
+                      style={{ left, width: BAR_W, height: h, bottom: v >= 0 ? baseline : baseline - h, background: barColor(s.key, latest) }}
                     />
                     <span
                       className="ovx-bv"
-                      style={{ left, width: "min(52px, 38%)", bottom: v >= 0 ? baseline + h + 4 : baseline - h - 4 - 14, color: labelColor }}
+                      style={{ left, width: BAR_W, bottom: v >= 0 ? baseline + h + 4 : baseline - h - 4 - 14, color: labelColor }}
                     >
                       {fmtPct(v)}
                     </span>
@@ -344,9 +385,9 @@ export function SiOverview({ data }: { data: OverviewData }) {
                 SIGNAL SCORES
               </span>
               <span className="ovx-sk">
-                <span>Weak &lt;40</span>
-                <span>Mixed 40{"–"}69</span>
-                <span>Strong 70+</span>
+                <span style={{ color: "var(--ov-dn)" }}>Weak &lt;40</span>
+                <span style={{ color: "var(--ov-warn)" }}>Mixed 40{"–"}69</span>
+                <span style={{ color: "var(--ov-up)" }}>Strong 70+</span>
               </span>
             </div>
             {groups.map((g, gi) => (
@@ -397,7 +438,7 @@ export function SiOverview({ data }: { data: OverviewData }) {
               <button type="button" className="ovx-info ovx-art-i" aria-label="Why this verdict" title="How the verdict is decided" onClick={read.onInfo}>
                 <InfoIcon />
               </button>
-              <h2 className="ovx-h">{read.headline}</h2>
+              <FitHeadline text={read.headline} />
               {read.sections && read.sections.length > 0 ? (
                 <div className="ovx-secs">
                   {read.sections.map((s) => (

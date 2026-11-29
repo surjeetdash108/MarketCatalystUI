@@ -92,8 +92,9 @@ const pinCss = (width: number) => `
 .si-nav-search:hover > div:first-child,
 .si-nav-search:focus-within > div:first-child { width: 220px; position: relative; z-index: 960; }
 .si-nav-search:focus-within > div:nth-child(2) { right: auto !important; width: 220px; z-index: 961 !important; }
+/* Stock Intelligence is not pinned: its toggle sits in the top bar and scrolls away with it
+   (only the tab rail stays on screen), so it is not listed here. */
 @media (min-width: ${width + PIN_SIDES}px) {
-  .si-main-scroll .mod-switch-pin,
   .sl-main-scroll .mod-switch-pin,
   .mf-main-scroll .mod-switch-pin,
   .as-main-scroll .mod-switch-pin {
@@ -103,11 +104,6 @@ const pinCss = (width: number) => `
     transform: translateX(-50%);
     z-index: 950;
   }
-  /* The search sits left of the pinned toggle. When the window is too narrow for the
-     full box it shrinks to a search icon (down to 40px) instead of running underneath
-     the toggle, and opens to its full 220px over the toggle while hovered or focused.
-     The doubled class beats the inline-style rule that lives later in the document. */
-  div.si-nav-search.si-nav-search { width: clamp(40px, calc(50vw - ${width / 2 + 12 + 378}px), 220px) !important; }
 }
 .app .subbar .mod-switch-pin {
   position: static !important;

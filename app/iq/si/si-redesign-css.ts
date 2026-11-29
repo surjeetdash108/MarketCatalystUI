@@ -189,7 +189,7 @@ export const OVX_OVERVIEW_CSS = `
 .ovx-art-i{position:absolute;top:18px;right:18px}
 .ovx-info{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ov-sub);cursor:pointer}
 .ovx-info:hover{color:var(--ov-hi)}
-.ovx-h{margin:0;padding-right:28px;font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.01em;max-width:900px}
+.ovx-h{margin:0;padding-right:28px;font-size:28px;line-height:1.25;font-weight:800;letter-spacing:-.01em}.ovx-h>span{display:inline-block}
 .ovx-p{margin:0;font-size:16px;line-height:1.6;color:var(--ov-body);max-width:900px}
 .ovx-secs{display:flex;flex-direction:column;max-width:900px}
 .ovx-sec{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 20px;padding:14px 0;border-top:1px solid var(--ov-line)}

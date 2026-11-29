@@ -1999,7 +1999,8 @@ table.tbl tr:last-child td {
 }
 
 @media (max-width: 600px) {
-  .f13-tbl .f13-prev {
+  .f13-tbl .f13-prev,
+  .f13-tbl .f13-status {
     display: none;
   }
 
@@ -2023,10 +2024,8 @@ table.tbl tr:last-child td {
     font-size: .6rem !important;
   }
 
-  /* The +/− colour and the status tabs above already say it. */
-  .f13-tbl .f13-badge {
-    display: none !important;
-  }
+  /* The +/− colour and the status tabs above already say it, so the Status
+     column is hidden here (see .f13-status above). */
 
 }
 
@@ -8627,6 +8626,17 @@ table.tbl tr:hover td {
   z-index: 100;
 }
 
+/* The same for the "View all" drawers opened from inside the stock screen
+   (Sector Momentum Intraday, Peers, Technical rating…): on the Stock page itself
+   they sat at z-index 52, under the top bar (100), so the clock row painted over
+   their header and ✕. Their z-indexes are inline, hence !important. */
+.sd-scope .side-drawer {
+  z-index: 101 !important;
+}
+.sd-scope .scrim:has(+ .side-drawer) {
+  z-index: 100 !important;
+}
+
 /* Wide variant of the centred .drawer popover. Used by the dashboard's Most
    Searched cards, which render the entire stock detail screen inline rather
    than linking out to it — the default 700px is far too narrow for that
@@ -12961,6 +12971,15 @@ table.sd-ftab {
   line-height: 1.25;
 }
 
+/* "NASDAQ · [Sector ›]": the sector button is an atomic box, so with the 240px
+   cap and the ellipsis above, a longer sector name (Technology Services, Non-Energy
+   Minerals…) made the whole button vanish behind a bare "…" while still
+   being clickable. Only the plain-text fallback (no sector) keeps the ellipsis. */
+.sd-snap-id .ex.ex-has-pill {
+  overflow: visible;
+  max-width: none;
+}
+
 .sd-snap-px {
   display: flex;
   flex-direction: column;
@@ -13104,6 +13123,373 @@ table.sd-ftab {
   font-weight: 500;
 }
 
+/* Key statistics (Overview): three bordered panels: Valuation, Trading,
+   Analysts & events. Rows reuse .sd-kv; the rest is panel chrome. */
+.sd-ks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  padding: 4px 18px 18px;
+}
+
+.sd-ks-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-0);
+  padding: 18px 24px 20px;
+}
+
+.sd-ks-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.sd-ks-title,
+.sd-ks-sub {
+  margin: 0;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-dim-solid);
+}
+
+.sd-ks-sub {
+  margin-top: 4px;
+}
+
+.sd-ks-cap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.sd-ks-cap span {
+  font-size: .82rem;
+  color: var(--text-dim-solid);
+}
+
+.sd-ks-cap b {
+  font-family: var(--f-mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-hi);
+}
+
+.sd-ks-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 6px;
+}
+
+.sd-ks-tile {
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface-1);
+  padding: 10px 14px 12px;
+}
+
+.sd-ks-tile span {
+  display: block;
+  font-size: .78rem;
+  color: var(--text-dim-solid);
+}
+
+.sd-ks-tile b {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--f-mono);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-hi);
+}
+
+.sd-ks-panel .sd-kv-row {
+  padding: 12px 0;
+  align-items: center;
+}
+
+.sd-ks-panel .sd-kv dt {
+  font-size: .92rem;
+  color: var(--text);
+}
+
+.sd-ks-panel .sd-kv:not(:last-child) .sd-kv-row:last-child {
+  border-bottom: 0;
+}
+
+.sd-ks-dim {
+  font-weight: 500;
+  color: var(--text-dim-solid);
+}
+
+/* Small tinted tag: beta note, consensus, earnings timing. */
+.sd-ks-chip {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: var(--f-body);
+  font-size: .72rem;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.sd-ks-chip.warn { color: var(--warn); }
+.sd-ks-chip.cool { color: var(--up); }
+.sd-ks-chip.flat { color: var(--text-dim-solid); }
+
+.sd-ks-vol {
+  margin-top: 2px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.sd-ks-vol-h,
+.sd-ks-vol-f {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sd-ks-vol-h .k {
+  font-size: .92rem;
+  color: var(--text);
+}
+
+.sd-ks-vol-h .sd-ks-vol-note,
+.sd-ks-vol-f {
+  font-size: .78rem;
+  color: var(--text-dim-solid);
+}
+
+.sd-ks-vol b {
+  font-family: var(--f-mono);
+  font-weight: 700;
+  color: var(--text-hi);
+}
+
+.sd-ks-bar {
+  height: 6px;
+  margin: 10px 0 8px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.sd-ks-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #5B9DFF;
+}
+
+.sd-ks-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.sd-ks-target .cap {
+  display: block;
+  font-size: .82rem;
+  color: var(--text-dim-solid);
+}
+
+.sd-ks-target .big {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-hi);
+}
+
+.sd-ks-target .side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sd-ks-target .side .sd-ks-chip {
+  margin-right: 0;
+  font-size: .8rem;
+}
+
+.sd-ks-upside {
+  font-family: var(--f-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.sd-ks-upside.up { color: var(--up); }
+.sd-ks-upside.down { color: var(--down); }
+
+.sd-ks-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface-1);
+}
+
+.sd-ks-next .k {
+  font-size: .92rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.sd-ks-next .v {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sd-ks-next .v b {
+  font-family: var(--f-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-hi);
+}
+
+.sd-ks-next .sd-ks-chip {
+  margin-right: 0;
+}
+
+/* Technicals (Overview): the same three-panel card as Key statistics, with a
+   header rule under each title and the panels top-aligned (the splits list is
+   shorter than the other two). */
+.sd-tc-grid {
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  align-items: start;
+}
+
+.sd-tc-panel .sd-ks-head {
+  margin-bottom: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.sd-tc-sub {
+  font-size: .82rem;
+  color: var(--text-dim-solid);
+  white-space: nowrap;
+}
+
+.sd-tc-panel .sd-kv dt b {
+  font-weight: 700;
+}
+
+.sd-tc-panel .sd-kv dt small {
+  font-size: .78rem;
+  opacity: .8;
+}
+
+.sd-tc-mono {
+  font-family: var(--f-mono);
+  font-size: .86rem;
+  color: var(--text-hi);
+}
+
+/* Indicators: name, value (right-aligned in a fixed column) and a verdict
+   in words, right-aligned to the panel edge. */
+.sd-tc-ind-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px 132px;
+  align-items: center;
+  gap: 10px;
+}
+
+.sd-tc-ind-row .k {
+  font-size: .92rem;
+  color: var(--text);
+}
+
+.sd-tc-ind-row .v {
+  font-family: var(--f-mono);
+  font-size: .86rem;
+  font-weight: 700;
+  color: var(--text-hi);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-tc-ind-row .w {
+  font-size: .86rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.sd-tc-rating .sd-ks-vol-h .k small {
+  margin-left: 8px;
+  font-size: .74rem;
+  color: var(--text-dim-solid);
+}
+
+.sd-tc-rating .verdict {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sd-tc-seg {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 10px 0 10px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.sd-tc-seg i {
+  display: block;
+  min-width: 6px;
+}
+
+.sd-tc-counts {
+  display: flex;
+  gap: 18px;
+  font-size: .8rem;
+  color: var(--text-dim-solid);
+}
+
+.sd-tc-counts b {
+  font-family: var(--f-body);
+  font-weight: 700;
+}
+
+.sd-tc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 0 18px 16px;
+  font-size: .8rem;
+  color: var(--text-dim-solid);
+}
+
+.sd-tc-links {
+  display: flex;
+  gap: 16px;
+}
+
 @container sd (max-width: 680px) {
   /* One column: keep a divider between the stacked parts. */
   .sd-kv:not(:last-child) .sd-kv-row:last-child {
@@ -13151,31 +13537,61 @@ table.sd-ftab {
 }
 
 .sd-scope .ai-block.sd-ai .card-h {
-  padding: 12px 16px;
+  padding: 14px 20px;
+}
+
+.sd-scope .ai-block.sd-ai .card-h h3 {
+  font-size: 1.05rem;
 }
 
 .sd-scope .ai-block.sd-ai .card-b {
-  padding: 6px 16px 10px;
+  padding: 6px 20px 12px;
 }
 
+/* Readable body copy: 15px text, generous leading, a capped line length
+   (long full-width lines are hard to track) and brighter text than the
+   dim label colour. */
 .sd-ai .ai-line {
   display: grid;
-  grid-template-columns: 132px 1fr;
-  gap: 2px 16px;
+  grid-template-columns: 150px 1fr;
+  gap: 2px 20px;
   padding: 0;
   border: 0;
 }
 
 .sd-ai .ai-line .k {
   width: auto;
-  padding: 9px 0;
-  font-weight: 400;
-  font-size: .74rem;
+  padding: 14px 0;
+  font-weight: 600;
+  font-size: .86rem;
+  line-height: 1.6;
+  color: var(--text);
 }
 
 .sd-ai .ai-line .v {
-  padding: 9px 0;
+  padding: 14px 0;
   border-bottom: 1px solid var(--border-soft);
+  font-size: .95rem;
+  line-height: 1.65;
+  max-width: 82ch;
+  color: color-mix(in srgb, var(--text-hi) 86%, transparent);
+}
+
+.sd-ai .ai-line .v b {
+  color: var(--text-hi);
+  font-weight: 700;
+}
+
+.sd-ai-headline {
+  margin: 8px 0 6px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-hi);
+}
+
+.sd-ai .sd-foot {
+  padding: 12px 20px;
   font-size: .78rem;
 }
 

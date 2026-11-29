@@ -137,7 +137,7 @@ export function TrackedTradesList({
           const q = quotes.get(t.ticker);
           const bull = t.dir === "Bull";
           const dirCol = bull ? UP : DN;
-          const savedAt = formatSavedAt(t.savedAt).replace(" · ", ", ");
+          const savedAt = formatSavedAt(t.savedAt);
           const confirming = confirmId === t.id;
           return (
             <div
