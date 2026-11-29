@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSI } from "./si-context";
 import { barsForHorizon } from "./horizon-bars";
@@ -146,6 +146,25 @@ const SCORECARD_INFO: Record<string, [string, string][]> = {
     ["Stretched:", "more than 30% above it."],
   ],
 };
+
+/** Publishes the pinned top bar's height as --si-topbar-h on .si-screen so the tab
+ *  rail can pin directly beneath it. The bar's height changes (the switcher drops
+ *  to its own row under 1680px), so it is measured, not hard-coded. Rendered as the
+ *  bar's first child; it draws nothing. */
+function TopbarHeightSync() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const bar = ref.current?.parentElement;
+    const root = bar?.closest<HTMLElement>(".si-screen");
+    if (!bar || !root) return;
+    const set = () => root.style.setProperty("--si-topbar-h", `${bar.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(bar);
+    return () => { ro.disconnect(); root.style.removeProperty("--si-topbar-h"); };
+  }, []);
+  return <span ref={ref} hidden />;
+}
 
 export function StockIntelligenceScreen() {
   const { data: ent } = useEntitlements();
@@ -1738,7 +1757,7 @@ export function StockIntelligenceScreen() {
         .iq-root[data-theme="light"] .si-screen input::placeholder {
           color: #94a3b8 !important;
         }
-        /* ── Top bar: the module switcher scrolls away with the bar (it is not pinned to the screen). It stays beside the name, home, search and buttons while all of them fit (about 1680px), then takes its own row ── */
+        /* ── Top bar: pinned to the top of the screen (the tab rail pins just beneath it), so the module switcher stays in reach as the page scrolls. It stays beside the name, home, search and buttons while all of them fit (about 1680px), then takes its own row ── */
         @media screen and (max-width: 1679px) {
           .si-topbar .si-switch-wrap { order: 5; flex: 1 1 100% !important; min-width: 0 !important; padding-bottom: 4px; }
           /* with the switcher on its own row the search has the room: full width */
@@ -1750,16 +1769,21 @@ export function StockIntelligenceScreen() {
         @media (max-width: 760px) {
           .si-main { padding: 14px 12px 100px !important; }
           .si-tabrail { position: static !important; }
+          .si-topbar > div { position: static !important; }
           .si-topbar .si-switch-wrap .mod-switch-pin [role="group"] { padding-left: 14px; box-sizing: border-box; }
         }
       `}</style>
 
       {/* ====================================================
-          TOP BAR, MASTHEAD AND TAB RAIL (redesign): the top bar scrolls away; the tab rail stays on screen
+          TOP BAR, MASTHEAD AND TAB RAIL (redesign): the top bar and the tab rail stay on screen; the masthead scrolls away
           ==================================================== */}
       <div className="si-topbar" style={{ display: "contents" }}>
         <div
           style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 41,
+            backdropFilter: "blur(12px)",
             background: "var(--si-topbar, rgba(8,11,16,0.96))",
             borderBottom: "1px solid var(--si-border, #232830)",
             minHeight: 56,
@@ -1770,6 +1794,7 @@ export function StockIntelligenceScreen() {
             flexWrap: "wrap",
           }}
         >
+          <TopbarHeightSync />
           {/* Logo & Subtitle: click to go back to the Stock Intelligence home (search page) */}
           <button
             type="button"

@@ -40,10 +40,12 @@ describe("header", () => {
     }
     assert.match(src, /className="si-topbar" style=\{\{ display: "contents" \}\}/);
   });
-  it("only the tab rail sticks", () => {
-    assert.match(masthead, /className="si-tabrail"[\s\S]*?position: "sticky"/);
+  it("the top bar and the tab rail stick (the rail pins beneath the bar); the masthead scrolls away", () => {
+    assert.match(masthead, /className="si-tabrail"[\s\S]*?position: "sticky"[\s\S]*?top: "var\(--si-topbar-h, 0px\)"/);
     const topbar = src.slice(src.indexOf('className="si-topbar"'), src.indexOf("<SiMasthead"));
-    assert.doesNotMatch(topbar, /position: "sticky"/);
+    assert.match(topbar, /position: "sticky"/);
+    assert.match(topbar, /<TopbarHeightSync \/>/);
+    assert.doesNotMatch(masthead.slice(masthead.indexOf("export function SiMasthead"), masthead.indexOf("export function SiTabRail")), /position: "sticky"/);
   });
   it("the watchlist star stays beside the ticker", () => {
     assert.match(src, /afterTicker=\{[\s\S]*?toggleWatch/);

@@ -40,7 +40,7 @@ export interface Stock13FResponse {
 }
 
 type ActivityFilter = "All" | "New" | "Increased" | "Reduced" | "Closed Position";
-type SortCol = "shares" | "change" | "value" | "name" | "status";
+type SortCol = "shares" | "prev" | "change" | "value" | "name" | "status";
 
 function fmtCompact(val: number | null): string {
   if (val == null) return "—";
@@ -119,6 +119,8 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
       let cmp = 0;
       if (sortBy === "shares") {
         cmp = (a.sharesNumber ?? 0) - (b.sharesNumber ?? 0);
+      } else if (sortBy === "prev") {
+        cmp = (a.lastSharesNumber ?? 0) - (b.lastSharesNumber ?? 0);
       } else if (sortBy === "change") {
         cmp = (a.changeInShares ?? 0) - (b.changeInShares ?? 0);
       } else if (sortBy === "value") {
@@ -143,7 +145,7 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
       setSortDir(d => (d === "desc" ? "asc" : "desc"));
     } else {
       setSortBy(col);
-      setSortDir(col === "name" ? "asc" : "desc");
+      setSortDir(col === "name" || col === "status" ? "asc" : "desc");
     }
   }
 
@@ -151,7 +153,7 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {/* Header Card */}
       <div className="card" style={{ padding: "16px 20px" }}>
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "flex-start", alignItems: "flex-start", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             {data?.availableQuarters && data.availableQuarters.length > 0 && (
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -328,8 +330,12 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
                     >
                       Shares {sortBy === "shares" && (sortDir === "desc" ? "▼" : "▲")}
                     </th>
-                    <th className="f13-prev" style={{ textAlign: "right", padding: "10px" }}>
-                      Prev.
+                    <th
+                      className="f13-prev"
+                      style={{ textAlign: "right", padding: "10px", cursor: "pointer", userSelect: "none" }}
+                      onClick={() => toggleSort("prev")}
+                    >
+                      Prev. {sortBy === "prev" && (sortDir === "desc" ? "▼" : "▲")}
                     </th>
                     <th
                       style={{ textAlign: "right", padding: "10px", cursor: "pointer", userSelect: "none" }}
@@ -337,8 +343,12 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
                     >
                       Change {sortBy === "change" && (sortDir === "desc" ? "▼" : "▲")}
                     </th>
-                    <th className="f13-status" style={{ textAlign: "center", padding: "10px" }}>
-                      Status
+                    <th
+                      className="f13-status"
+                      style={{ textAlign: "center", padding: "10px", cursor: "pointer", userSelect: "none" }}
+                      onClick={() => toggleSort("status")}
+                    >
+                      Status {sortBy === "status" && (sortDir === "desc" ? "▼" : "▲")}
                     </th>
                     <th
                       style={{ textAlign: "right", padding: "10px", cursor: "pointer", userSelect: "none" }}
