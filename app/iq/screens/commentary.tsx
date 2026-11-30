@@ -879,7 +879,7 @@ function McFeedPosts({ posts, onTicker }: { posts: McFeedPost[]; onTicker: (sym:
             ))}
             <span style={{ marginLeft: "auto", fontSize: ".7rem", color: "var(--text-dim-solid)" }}>{etTimeLabel(p.createdAt)}</span>
           </div>
-          <div style={{ fontSize: ".92rem", fontWeight: 700, color: "var(--text-hi)", lineHeight: 1.35 }}>{p.header}</div>
+          {p.header ? <div style={{ fontSize: ".92rem", fontWeight: 700, color: "var(--text-hi)", lineHeight: 1.35 }}>{p.header}</div> : null}
           {p.summary && <p style={{ margin: 0, fontSize: ".84rem", fontStyle: "italic", lineHeight: 1.55, color: "var(--text-hi)" }}>{p.summary}</p>}
           {p.bullets.length > 0 && (
             <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 5 }}>
