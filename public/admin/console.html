@@ -1377,7 +1377,7 @@ tr.ops-row.jb-isrunning td{background:#2FB6A80a}
 
             <div class="cp-block" id="cpPulseBlock" hidden>
               <h4>Market Catalyst Pulse <span class="cp-tagnow">posts as entered, right away</span></h4>
-              <div><label class="cp-lbl" for="cpPulseHeader">Header</label><input id="cpPulseHeader" class="inp" oninput="cpPulseCount()"></div>
+              <div><label class="cp-lbl" for="cpPulseHeader">Header <i>(optional)</i></label><input id="cpPulseHeader" class="inp" oninput="cpPulseCount()"></div>
               <div><label class="cp-lbl" for="cpPulseBody">Body</label><div class="pr-tools" data-pr-for="cpPulseBody"></div><textarea id="cpPulseBody" class="inp" rows="4" oninput="cpPulseCount()"></textarea><div class="cp-help"><span id="cpPulseCount">0</span> characters · the header shows in bold above the body</div>
                 <div class="pr-prev"><div class="pr-prev-h">Preview</div><div class="pr-rich" id="cpPulsePreview"><span class="pr-empty">Your post appears here as users will see it.</span></div></div></div>
               <div><span class="cp-lbl">Ticker <i>(optional)</i></span><div data-cp-picker="pulse"></div></div>
@@ -1385,7 +1385,7 @@ tr.ops-row.jb-isrunning td{background:#2FB6A80a}
 
             <div class="cp-block" id="cpFeedBlock" hidden>
               <h4>Live Feed <span class="cp-tagnow">posts as entered, right away</span></h4>
-              <div><label class="cp-lbl" for="cpFeedHeader">Header</label><input id="cpFeedHeader" class="inp"></div>
+              <div><label class="cp-lbl" for="cpFeedHeader">Header <i>(optional)</i></label><input id="cpFeedHeader" class="inp"></div>
               <div><label class="cp-lbl" for="cpFeedBody">Body</label><textarea id="cpFeedBody" class="inp" rows="8"></textarea><div class="cp-help">Summary line first, then bullets starting with *, e.g. "* Robotaxi Progress: …".</div></div>
               <div><span class="cp-lbl">Tickers <i>(optional)</i></span><div data-cp-picker="feed" data-multi="1"></div></div>
             </div>
@@ -6052,7 +6052,7 @@ function cpDests(){
   cpEl('cpGo').textContent = n > 1 ? 'Add '+n+' items to the queue' : 'Add to the queue';
   cpEl('cpErr').textContent = '';
 }
-function cpPulseCount(){ cpEl('cpPulseCount').textContent = String(cpEl('cpPulseHeader').value.trim().length + 2 + cpEl('cpPulseBody').value.trim().length); }
+function cpPulseCount(){ const h = cpEl('cpPulseHeader').value.trim().length; cpEl('cpPulseCount').textContent = String((h ? h + 2 : 0) + cpEl('cpPulseBody').value.trim().length); }
 function cpClear(){
   ['cpBlogHeadline','cpBlogNotes','cpBlogLinks','cpPulseHeader','cpPulseBody','cpFeedHeader','cpFeedBody'].forEach(function(id){ cpEl(id).value=''; });
   Object.keys(CP.pickers).forEach(function(k){ CP.pickers[k].set([]); });
@@ -6071,12 +6071,12 @@ function cpSubmit(e){
   }
   if (pulse){
     const h = cpEl('cpPulseHeader').value.trim(), b = cpEl('cpPulseBody').value.trim();
-    if (!h || !b){ err.textContent = 'Pulse needs a header and a body.'; return; }
+    if (!b){ err.textContent = 'Pulse needs a body.'; cpEl('cpPulseBody').focus(); return; }
     body.pulse = { header:h, body:b, ticker:(CP.pickers.pulse.get()[0] || '') };
   }
   if (feed){
     const h = cpEl('cpFeedHeader').value.trim(), b = cpEl('cpFeedBody').value.trim();
-    if (!h || !b){ err.textContent = 'Live Feed needs a header and a body.'; return; }
+    if (!b){ err.textContent = 'Live Feed needs a body.'; cpEl('cpFeedBody').focus(); return; }
     body.feed = { header:h, body:b, tickers:CP.pickers.feed.get() };
   }
   err.textContent = ''; cpEl('cpGo').disabled = true;
@@ -6202,7 +6202,7 @@ function cpEditPaint(data){
     ? '<label class="cp-lbl" for="cpEdHeadline">Working headline</label><input id="cpEdHeadline" class="inp">'
       + '<label class="cp-lbl" for="cpEdNotes" style="margin-top:10px">Notes for the AI</label><textarea id="cpEdNotes" class="inp" rows="10">'+xesc(inp.notes || '')+'</textarea>'
       + '<div class="cp-help">Saving sends it back to the writer.</div>'
-    : '<label class="cp-lbl" for="cpEdHeader">Header</label><input id="cpEdHeader" class="inp">'
+    : '<label class="cp-lbl" for="cpEdHeader">Header <i>(optional)</i></label><input id="cpEdHeader" class="inp">'
       + '<label class="cp-lbl" for="cpEdBody" style="margin-top:10px">Body</label><textarea id="cpEdBody" class="inp" rows="8">'+xesc(inp.body || '')+'</textarea>'
       + '<label class="cp-lbl" for="cpEdTickers" style="margin-top:10px">Ticker'+(it.kind==='feed'?'s':'')+' <i>(optional'+(it.kind==='feed'?', comma-separated':'')+')</i></label><input id="cpEdTickers" class="inp">';
   /* Set as values, not spliced into the markup: cpAttr is an id filter (letters,
