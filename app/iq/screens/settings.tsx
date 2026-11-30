@@ -170,7 +170,7 @@ const SETTINGS_INDEX: { section: SectionKey; title: string; desc: string; words:
   { section: "appearance", title: "Font", desc: "Choose the typeface used across the app", words: "font typeface text type" },
   { section: "notifications", title: "Alerts", desc: "Price alerts and market notifications", words: "alerts notifications price market" },
   { section: "notifications", title: "Tips and offers by email", desc: "Getting-started tips and trial reminders", words: "email marketing unsubscribe tips offers newsletter" },
-  { section: "notifications", title: "Schedule & share recap", desc: "Get the end-of-day summary by email", words: "recap schedule email summary eod digest" },
+  { section: "notifications", title: "Schedule & Share Recap", desc: "Get the end-of-day summary by email", words: "recap schedule email summary eod digest" },
   { section: "plan", title: "Plan", desc: "Your current plan, renewal date and billing", words: "plan subscription billing renew trial manage purchase history invoice" },
   { section: "danger", title: "Delete account", desc: "Permanently remove your account and all data", words: "delete remove account data close" },
 ];
@@ -537,11 +537,11 @@ export function SettingsScreen() {
                       </div>
                       <div className="st-block" style={{ marginTop: 6, borderTop: "1px solid var(--border-soft)", paddingTop: 16 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <div className="st-t">Schedule &amp; share recap</div>
+                          <div className="st-t">Schedule &amp; Share Recap</div>
                           <span className="pill ai">AI</span>
                         </div>
                         <p className="st-d" style={{ marginBottom: 14 }}>
-                          Get the end-of-day executive summary delivered automatically to your inbox, or download it on demand.
+                          Get the end-of-day executive summary delivered automatically to your inbox.
                         </p>
                         <form onSubmit={scheduleRecap} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
                           <label style={{ fontSize: ".7rem", color: "var(--text-dim-solid)" }}>
@@ -612,7 +612,7 @@ export function PlanSettingsCard({ isStaff }: { isStaff: boolean }) {
   const subscribed = !!ent?.subscriptionPlanId;
   const cadence = ent?.interval === "annual" ? "Annual" : ent?.interval === "monthly" ? "Monthly" : "";
   let badge = "No plan";
-  let line = "Choose a plan to unlock Market Catalyst, Stock Intelligence, Money Flow and Strategy Lab.";
+  let line = "Choose a plan to unlock Market Catalyst, Stock Intelligence, Money Flow, Alpha Signals and Strategy Lab.";
   if (isStaff) {
     badge = "Staff";
     line = "Staff access: every feature, never billed.";
@@ -621,7 +621,7 @@ export function PlanSettingsCard({ isStaff }: { isStaff: boolean }) {
     line = "Paid plans are launching soon. You won't be charged anything until then.";
   } else if (status === "INTRO") {
     badge = "Market Catalyst intro";
-    line = `Your free trial ends on ${shortDate(ent?.introEndsAt)}. Choose a plan before then and nothing is charged until it ends; after that, a plan is billed when you buy it.`;
+    line = `Your free trial ends on ${shortDate(ent?.introEndsAt)}. If you choose a plan before then, your first charge is on ${shortDate(ent?.introEndsAt)}, when the trial ends. If you choose one after, you're charged when you buy it.`;
   } else if (subscribed) {
     badge = `${ent?.planName ?? ""}${cadence ? ` · ${cadence}` : ""}`;
     line =
