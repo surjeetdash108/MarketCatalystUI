@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { asOfLabel, framePct, ytdPct, windowPctToLive, lastSessionPct, dayMovePct, floorWeights, sectorHeaderPlan, heatGradient, heatTile, NO_DATA_TILE, squarify, packStocks, MORE_KEY, tileFontRem } from "./heatmap-design";
+import { asOfLabel, framePct, ytdPct, windowPctToLive, lastSessionPct, dayMovePct, floorWeights, clampOutlierCaps, sectorHeaderPlan, heatGradient, heatTile, NO_DATA_TILE, squarify, packStocks, MORE_KEY, tileFontRem } from "./heatmap-design";
 
 describe("heatTile", () => {
   it("is the same slate at 0%, saturates at ±3% and does not go past it", () => {
@@ -436,3 +436,26 @@ describe("tileFontRem", () => {
   });
 });
 
+describe("clampOutlierCaps", () => {
+  const mk = (...caps: number[]) => caps.map((mcap, i) => ({ sym: "S" + i, mcap }));
+  it("pulls an impossible top cap back to the runner-up (BRK.A at ~1,500x real)", () => {
+    const s = mk(1_800_000, 858, 339, 270);
+    assert.equal(clampOutlierCaps(s), 1);
+    assert.deepEqual(s.map(x => x.mcap), [858, 858, 339, 270]);
+  });
+  it("brings down every stock above the gap when two carry a bad figure", () => {
+    const s = mk(1_800_000, 900_000, 858, 339);
+    assert.equal(clampOutlierCaps(s), 2);
+    assert.deepEqual(s.map(x => x.mcap), [858, 858, 858, 339]);
+  });
+  it("leaves a real top of the market alone", () => {
+    const s = mk(5163, 3672, 3644, 1833, 1310, 1217);
+    assert.equal(clampOutlierCaps(s), 0);
+    assert.deepEqual(s.map(x => x.mcap), [5163, 3672, 3644, 1833, 1310, 1217]);
+  });
+  it("does nothing with fewer than two stocks, and ignores zero caps", () => {
+    assert.equal(clampOutlierCaps(mk(5000)), 0);
+    assert.equal(clampOutlierCaps([]), 0);
+    assert.equal(clampOutlierCaps(mk(5000, 0)), 0);
+  });
+});
