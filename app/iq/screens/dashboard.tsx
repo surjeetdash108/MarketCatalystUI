@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useMemo, useCallback } from "react";
+import { useRef, useState, useEffect, useMemo, useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { firebaseAuth } from "../../firebase";
 import { apiGet } from "../backend";
@@ -430,6 +430,24 @@ const WMN_REFETCH_MS = 5 * 60 * 1000;
 const EMPTY_TICKERS: string[] = [];
 const EMPTY_WEIGHTS: Array<{ ticker: string }> = [];
 
+/** What Matters Now open/collapsed, kept in localStorage ("0" = collapsed). */
+const WMN_OPEN_KEY = "mc_wmn_open";
+const wmnOpenListeners = new Set<() => void>();
+function subscribeWmnOpen(cb: () => void) {
+  wmnOpenListeners.add(cb);
+  return () => { wmnOpenListeners.delete(cb); };
+}
+let wmnOpenMemory: boolean | null = null; // the choice when storage is blocked
+function readWmnOpen(): boolean {
+  if (wmnOpenMemory != null) return wmnOpenMemory;
+  try { return localStorage.getItem(WMN_OPEN_KEY) !== "0"; } catch { return true; }
+}
+function writeWmnOpen(open: boolean) {
+  wmnOpenMemory = open;
+  try { localStorage.setItem(WMN_OPEN_KEY, open ? "1" : "0"); } catch { /* storage blocked: memory only */ }
+  wmnOpenListeners.forEach((cb) => cb());
+}
+
 export function DashboardScreen() {
   const { openStock, openStockDetail, openMoverModal, openEarnings, openSector, openIndex } = useIQActions();
   /* Market-wide AI digest for the What Matters Now card. Read-only from the
@@ -678,6 +696,9 @@ export function DashboardScreen() {
   // Analyst Actions shows one list at a time, like Leaders & Laggards.
   const [analystTab, setAnalystTab] = useState<"buy" | "sell">("buy");
   const [searchedOpen, setSearchedOpen] = useState(true);
+  // What Matters Now can be collapsed; the choice is remembered on this browser.
+  const wmnOpen = useSyncExternalStore(subscribeWmnOpen, readWmnOpen, () => true);
+  const toggleWmn = () => writeWmnOpen(!wmnOpen);
 
   // ---- Dash pop hover ----
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -803,7 +824,7 @@ export function DashboardScreen() {
         <div className="dash-left">
         <div className="col-12 wmn-left" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="wmn open">
-            <div className="wmnc-head">
+            <div className="wmnc-head" style={wmnOpen ? undefined : { paddingBottom: 14 }}>
               <div className="t">
                 <div className="wmn-orb">
                   <svg viewBox="0 0 24 24" fill="none">
@@ -812,12 +833,17 @@ export function DashboardScreen() {
                 </div>
                 <h2>What Matters Now</h2>
               </div>
+              <button type="button" className="srch-toggle" aria-expanded={wmnOpen} aria-label={wmnOpen ? "Collapse What Matters Now" : "Expand What Matters Now"}
+                title={wmnOpen ? "Collapse" : "Expand"} onClick={toggleWmn} style={{ marginLeft: "auto" }}>
+                <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+                  style={{ transform: wmnOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }}><path d="M6 9l6 6 6-6" /></svg>
+              </button>
             </div>
-            <div className="wmnc-wrap">
+            {wmnOpen && <div className="wmnc-wrap">
               {wmnSlides.length > 0
                 ? <WmnCarousel slides={wmnSlides} />
                 : <DataState loading={!wmn} label="No market-moving activity to summarise yet." />}
-            </div>
+            </div>}
           </div>
 
           {/* Alpha Signals: top 2 bullish + top 2 bearish, intraday and swing.

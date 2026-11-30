@@ -1215,7 +1215,7 @@ function ContextualBanner({ ent }: { ent: ReturnType<typeof useEntitlements>["da
     return (
       <div data-testid="banner-intro" style={{ background: "rgba(59, 130, 246, 0.12)", borderBottom: "1px solid rgba(59, 130, 246, 0.28)", padding: "9px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: ".82rem", color: "#93c5fd", zIndex: 10 }}>
         <span>
-          ⏱️ <b>Trial ends {cd.endsAt} · {cd.left}</b> (<span style={{ color: "#4ade80", fontWeight: 700 }}>Market Catalyst</span>, <span style={{ color: "#7fa8d0", fontWeight: 700 }}>Stock Intelligence</span> & <span style={{ color: "#e0bb5e", fontWeight: 700 }}>Money Flow</span>). Strategy Lab unlocks on Elite.
+          ⏱️ <b>Trial ends {cd.endsAt} · {cd.left}</b>
         </span>
         <Link href="/choose-plan" style={{ color: "#ffffff", fontWeight: 700, textDecoration: "underline", marginLeft: 12 }}>See our plans →</Link>
       </div>

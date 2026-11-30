@@ -10,7 +10,7 @@
  */
 import type { ReactNode } from "react";
 import { getMarketStatus, type MarketPhase } from "./market-status";
-import type { WmnSlide, WmnStat } from "./wmn-carousel";
+import type { WmnSlide } from "./wmn-carousel";
 import {
   analystLead,
   breadthForSession,
@@ -28,7 +28,6 @@ import {
 } from "./wmn-model";
 import { AnalystRows, CatalystList, ContributorBars, EarningsCards, FocusTicker } from "./wmn-visuals";
 import type { WmnResponse } from "./types/wmn";
-import { sign } from "./utils";
 
 /** A live index row from the tape, reduced to what these slides read. */
 export interface WmnIndexRow {
@@ -78,11 +77,7 @@ function directionSlide(i: WmnBuildInput): WmnSlide | null {
   const spx = i.indices.get("SPX");
   if (!spx) return null; // a market headline needs the market's own number
   const ndx = i.indices.get("NDX");
-  const dji = i.indices.get("DJI");
-  const rut = i.indices.get("RUT");
   const vix = i.indices.get("VIX");
-  const us10y = i.indices.get("US10Y");
-  const dxy = i.indices.get("DXY");
   const breadth = breadthForSession(i.wmn?.slides?.breadth, i.now);
   const weights = i.wmn?.slides?.weights ?? null;
   const contributors = weights ? contributorsFromQuotes(weights, i.quotes) : null;
@@ -101,36 +96,8 @@ function directionSlide(i: WmnBuildInput): WmnSlide | null {
     }) ?? "";
 
   const spxTone = moveTone(spx.pct);
-  const stats: WmnStat[] = [{ label: "S&P 500", value: sign(spx.pct), tone: spxTone }];
-  if (ndx) stats.push({ label: "Nasdaq", value: sign(ndx.pct), tone: moveTone(ndx.pct) });
-  if (dji) stats.push({ label: "Dow", value: sign(dji.pct), tone: moveTone(dji.pct) });
-  if (rut) stats.push({ label: "Russell 2000", value: sign(rut.pct), tone: moveTone(rut.pct) });
-  if (us10y) {
-    // The yield is a level, in percent; its move reads in basis points (0.03 pts = 3 bp).
-    const bp = us10y.prevClose != null ? Math.round((us10y.value - us10y.prevClose) * 100) : null;
-    stats.push({
-      label: "10-yr yield",
-      value: `${us10y.value.toFixed(2)}%${bp != null && bp !== 0 ? ` (${bp > 0 ? "+" : ""}${bp} bp)` : ""}`,
-    });
-  }
-  if (dxy) stats.push({ label: "Dollar", value: sign(dxy.pct), tone: moveTone(dxy.pct) });
-  if (vix) {
-    stats.push({
-      label: "VIX",
-      value: vixLevel != null ? `${vixLevel.toFixed(2)} (${sign(vix.pct)})` : sign(vix.pct),
-      tone: moveTone(vix.pct),
-    });
-  }
-  if (i.fearGreed) {
-    stats.push({ label: "Fear & Greed", value: `${Math.round(i.fearGreed.value)}${i.fearGreed.label ? ` · ${i.fearGreed.label}` : ""}` });
-  }
-  if (breadth && breadth.advancers + breadth.decliners > 0) {
-    stats.push({
-      label: "Breadth",
-      value: `${breadth.advancers.toLocaleString("en-US")} up / ${breadth.decliners.toLocaleString("en-US")} down`,
-      tone: breadth.advancers > breadth.decliners ? "up" : breadth.advancers < breadth.decliners ? "down" : "flat",
-    });
-  }
+  // No index chips: the headline names the S&P 500, the Nasdaq and the VIX, and
+  // the full index board is on the dashboard and in the recap.
 
   const visual: ReactNode =
     contributors && contributors.length > 0 ? <ContributorBars rows={contributors} onTicker={i.onTicker} /> : undefined;
@@ -142,7 +109,6 @@ function directionSlide(i: WmnBuildInput): WmnSlide | null {
     name: "Indices, sentiment & VIX",
     when: getMarketStatus(i.now).label,
     lead,
-    stats,
     visual,
     split: true,
     cta: { label: "Read the full recap", href: "/menu/recap" },
