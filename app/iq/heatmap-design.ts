@@ -152,6 +152,37 @@ export function floorWeights(weights: number[], minShare: number): number[] {
   return weights.map(w => Math.max(w, floor));
 }
 
+/** A top stock whose cap is more than this many times its runner-up's is treated as a bad figure. */
+export const OUTLIER_CAP_RATIO = 10;
+
+/**
+ * Pulls an impossible market cap back to the runner-up's. One bad cap used to size
+ * a whole sector: BRK.A's came out as price x a Class B-sized share count (about
+ * 1,500x real), Finance took 80% of the map and the other 18 sectors were squeezed
+ * to their minimum blocks. Real caps never jump like that between neighbouring
+ * ranks at the top (AAPL $5.2T -> NVDA $3.6T), so a gap above `maxRatio` among the
+ * top five means the stocks above it carry a bad figure.
+ *
+ * Mutates `mcap` ($B) of the stocks above the gap, setting it to the stock just
+ * below it, so the tile and the hover card agree. Works across the whole map, not
+ * per sector, so a sector with a single stock is still caught. Returns how many
+ * stocks were clamped.
+ */
+export function clampOutlierCaps<T extends { mcap: number }>(
+  stocks: T[],
+  maxRatio: number = OUTLIER_CAP_RATIO,
+): number {
+  const sorted = stocks.filter(s => s.mcap > 0).sort((a, b) => b.mcap - a.mcap);
+  // The lowest gap in the window wins, so every stock above it is brought down.
+  for (let i = Math.min(4, sorted.length - 2); i >= 0; i--) {
+    if (sorted[i].mcap > sorted[i + 1].mcap * maxRatio) {
+      for (let k = 0; k <= i; k++) sorted[k].mcap = sorted[i + 1].mcap;
+      return i + 1;
+    }
+  }
+  return 0;
+}
+
 /** How a sector's header strip is laid out: name and move on one row, or stacked. */
 export interface HeaderPlan {
   /** Name and move side by side (one row); false = the move sits under the name. */

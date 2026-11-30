@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { sign, fmt, StockLogo, NotAvailable, DataState, VendorTag } from "../utils";
 import { tilePctLabel } from "../heatmap-label";
-import { heatTile, heatGradient, framePct, dayMovePct, liveCapBillions, asOfLabel, floorWeights, sectorHeaderPlan, squarify, packStocks, tileFontRem, MORE_KEY, type HeaderPlan, type HmFrame, type LRect } from "../heatmap-design";
+import { heatTile, heatGradient, framePct, dayMovePct, liveCapBillions, asOfLabel, floorWeights, clampOutlierCaps, sectorHeaderPlan, squarify, packStocks, tileFontRem, MORE_KEY, type HeaderPlan, type HmFrame, type LRect } from "../heatmap-design";
 import { useApiList } from "../hooks/useApiList";
 import { useApiResource } from "../hooks/useApiResource";
 import { useBackendMarketStatus } from "../hooks/useBackendMarketStatus";
@@ -237,6 +237,7 @@ function HeatmapInner() {
   const { groups, bySym } = useMemo(() => {
     const out: HmGroup[] = [];
     const lookup = new Map<string, { stock: HmStock; sector: string }>();
+    const built: { name: string; stocks: HmStock[] }[] = [];
     for (const g of baseSectorList) {
       const stocks: HmStock[] = [];
       for (const [sym, storedCap, storedPct] of g.items) {
@@ -261,12 +262,18 @@ function HeatmapInner() {
         stocks.push(stock);
         lookup.set(sym, { stock, sector: g.name });
       }
-      if (stocks.length === 0) continue;
+      if (stocks.length > 0) built.push({ name: g.name, stocks });
+    }
+    // One bad market cap (BRK.A at ~1,500x real) must not size a whole sector and
+    // squeeze the rest of the map: pull any impossible top cap back to its runner-up.
+    clampOutlierCaps(built.flatMap(b => b.stocks));
+    if (sizeBy === "cap") for (const b of built) for (const s of b.stocks) s.weight = s.mcap;
+    for (const { name, stocks } of built) {
       stocks.sort((a, b) => b.weight - a.weight);
       const withChg = stocks.filter(s => s.chg != null);
       const capSum = withChg.reduce((n, s) => n + s.mcap, 0);
       out.push({
-        name: g.name,
+        name,
         stocks,
         weight: stocks.reduce((n, s) => n + s.weight, 0),
         pct: capSum > 0 ? withChg.reduce((n, s) => n + s.mcap * (s.chg as number), 0) / capSum : null,
