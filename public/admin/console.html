@@ -6199,12 +6199,17 @@ function cpEditPaint(data){
   const isBlog = it.kind === 'blog';
   cpEl('cpEditTitle').textContent = 'Edit · ' + it.where;
   cpEl('cpEditFields').innerHTML = isBlog
-    ? '<label class="cp-lbl" for="cpEdHeadline">Working headline</label><input id="cpEdHeadline" class="inp" value="'+cpAttr(inp.headline || '')+'">'
+    ? '<label class="cp-lbl" for="cpEdHeadline">Working headline</label><input id="cpEdHeadline" class="inp">'
       + '<label class="cp-lbl" for="cpEdNotes" style="margin-top:10px">Notes for the AI</label><textarea id="cpEdNotes" class="inp" rows="10">'+xesc(inp.notes || '')+'</textarea>'
       + '<div class="cp-help">Saving sends it back to the writer.</div>'
-    : '<label class="cp-lbl" for="cpEdHeader">Header</label><input id="cpEdHeader" class="inp" value="'+cpAttr(inp.header || '')+'">'
+    : '<label class="cp-lbl" for="cpEdHeader">Header</label><input id="cpEdHeader" class="inp">'
       + '<label class="cp-lbl" for="cpEdBody" style="margin-top:10px">Body</label><textarea id="cpEdBody" class="inp" rows="8">'+xesc(inp.body || '')+'</textarea>'
-      + '<label class="cp-lbl" for="cpEdTickers" style="margin-top:10px">Ticker'+(it.kind==='feed'?'s':'')+' <i>(optional'+(it.kind==='feed'?', comma-separated':'')+')</i></label><input id="cpEdTickers" class="inp" value="'+cpAttr((it.tickers||[]).join(', '))+'">';
+      + '<label class="cp-lbl" for="cpEdTickers" style="margin-top:10px">Ticker'+(it.kind==='feed'?'s':'')+' <i>(optional'+(it.kind==='feed'?', comma-separated':'')+')</i></label><input id="cpEdTickers" class="inp">';
+  /* Set as values, not spliced into the markup: cpAttr is an id filter (letters,
+     digits, - and _ only) and stripped every space and $ . , % from the text,
+     which Save then wrote back. */
+  if (isBlog) cpEl('cpEdHeadline').value = inp.headline || '';
+  else { cpEl('cpEdHeader').value = inp.header || ''; cpEl('cpEdTickers').value = (it.tickers || []).join(', '); }
   cpEl('cpEditErr').textContent = '';
   m.hidden = false;
 }
