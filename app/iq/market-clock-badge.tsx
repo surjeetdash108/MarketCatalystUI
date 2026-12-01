@@ -26,6 +26,7 @@ export function MarketClockBadge() {
         {now.day} · {now.time} ET
       </span>
       <span
+        className="mc-badge-pill"
         style={{ display: "flex", alignItems: "center", gap: 6, border: "1px solid var(--border-strong)", color: mkt.phase === "open" ? "var(--up)" : "var(--text-dim-solid)", borderRadius: 999, padding: "4px 10px", fontWeight: 700, fontSize: 12, whiteSpace: "nowrap" }}
       >
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />

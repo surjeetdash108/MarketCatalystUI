@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 export interface WmnStat {
   label: string;
@@ -61,6 +61,23 @@ export function WmnCarousel({ slides }: { slides: WmnSlide[] }) {
   const found = slides.findIndex((s) => s.key === curKey);
   const cur = found >= 0 ? found : 0;
 
+  // Height of the slide on screen. Every slide sits in one flex track, so the card is as
+  // tall as the tallest slide; on a phone that leaves the short slides with a screen of
+  // empty space. The stylesheet applies this as the viewport height on phones only
+  // (see .wmnc-viewport in iq.css); wider screens ignore it and keep the equal-height card.
+  const slideEls = useRef<Array<HTMLDivElement | null>>([]);
+  const [slideH, setSlideH] = useState<number | null>(null);
+  useEffect(() => {
+    const el = slideEls.current[cur];
+    if (!el) return;
+    const measure = () => setSlideH(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cur, n]);
+
   useEffect(() => {
     if (hold || n < 2) return;
     const id = setInterval(() => {
@@ -80,11 +97,12 @@ export function WmnCarousel({ slides }: { slides: WmnSlide[] }) {
       onFocusCapture={() => setHold(true)}
       onBlurCapture={() => setHold(false)}
     >
-      <div className="wmnc-viewport">
+      <div className="wmnc-viewport" style={slideH != null ? ({ "--wmnc-h": `${slideH}px` } as CSSProperties) : undefined}>
         <div className="wmnc-track" style={{ transform: `translateX(${-cur * 100}%)` }}>
           {slides.map((s, j) => (
             <div
               key={s.key}
+              ref={(el) => { slideEls.current[j] = el; }}
               className="wmnc-slide"
               style={{ opacity: j === cur ? 1 : 0 }}
               aria-hidden={j !== cur}

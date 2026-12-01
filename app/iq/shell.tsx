@@ -1718,6 +1718,11 @@ export function IQShell({ children }: { children: React.ReactNode }) {
               <div className="cmd-wrap" ref={cmdRef}>
                 <div className={`cmd${searchOpen ? " cmd-active" : ""}`}>
                   <span className="palette-icon">⌕</span>
+                  {/* Phones draw the magnifier as an SVG (the ⌕ glyph sits low and small); hidden elsewhere. */}
+                  <svg className="palette-icon-svg" viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="M20 20l-3.5-3.5" />
+                  </svg>
                   <input
                     className="cmd-input"
                     placeholder="Search tickers and stocks…"
@@ -1786,7 +1791,7 @@ export function IQShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Integrated Centered Switcher */}
-              <div style={{ flex: "none", display: "flex", alignItems: "center" }}>
+              <div className="subbar-switch" style={{ flex: "none", display: "flex", alignItems: "center" }}>
                 <ModuleSwitcher />
               </div>
             </div>
