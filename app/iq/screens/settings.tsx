@@ -159,7 +159,7 @@ export const SECTIONS: { key: SectionKey; label: string; sub: string }[] = [
   { key: "appearance", label: "Appearance", sub: "How MarketCatalyst looks." },
   { key: "notifications", label: "Notifications", sub: "Which alerts and emails we send you." },
   { key: "plan", label: "Plan", sub: "Your subscription and billing." },
-  { key: "danger", label: "Danger zone", sub: "Actions that cannot be undone." },
+  { key: "danger", label: "Delete Account", sub: "Actions that cannot be undone." },
 ];
 
 const SETTINGS_INDEX: { section: SectionKey; title: string; desc: string; words: string }[] = [
