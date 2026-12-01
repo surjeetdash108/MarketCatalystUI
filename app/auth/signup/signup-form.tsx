@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   getRedirectResult,
@@ -11,7 +11,7 @@ import {
 } from "firebase/auth";
 import { firebaseAuth, googleAuthProvider } from "../../firebase";
 import { apiPatch, apiPost } from "../../iq/backend";
-import { claimStoredReferral, referralCodeFromSearch, rememberReferral } from "../../iq/billing/referral";
+import { claimStoredReferral, forgetReferral, normaliseReferralCode, referralCodeFromSearch, rememberReferral, storedReferral } from "../../iq/billing/referral";
 import {
   InvestorProfile,
   ProfileFields,
@@ -58,12 +58,26 @@ export function SignupForm() {
   const [focused, setFocused] = useState("");
   const [hasPlanIntent, setHasPlanIntent] = useState(false);
   useCaptureIntent();
+  // Optional referral code (filled from a referral link). Saved on this device
+  // as it is typed; both sign-up paths (Google and email) claim it once the
+  // account exists. Only the format is checked here — the server decides.
+  const refInput = useRef<HTMLInputElement>(null);
+  const [refBad, setRefBad] = useState(false);
+  function handleReferralChange(raw: string) {
+    const code = normaliseReferralCode(raw);
+    if (code) rememberReferral(code);
+    else forgetReferral();
+    setRefBad(raw.trim() !== "" && !code);
+  }
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     // A referral link (/referral?code= → /auth/signup?ref=): keep the code for after signup.
     const refCode = referralCodeFromSearch(window.location.search);
     if (refCode) rememberReferral(refCode);
+    // Show the code the link brought (or one typed before a page reload).
+    const shown = refCode ?? storedReferral();
+    if (shown && refInput.current) refInput.current.value = shown;
     const intent = parseSignupParams(window.location.search, ["starter", "pro", "elite"]);
     if (intent) {
       saveIntent(intent);
@@ -197,6 +211,27 @@ export function SignupForm() {
           </p>
         </>
       )}
+
+      {/* Referral code: above both sign-up options so it applies to Google too. */}
+      <div style={{ marginBottom: 16 }}>
+        <label style={label} htmlFor="referral-code">Referral code <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>(optional)</span></label>
+        <input
+          ref={refInput}
+          id="referral-code" data-testid="signup-referral-input" type="text"
+          placeholder="e.g. MC-ABCD2345" autoComplete="off" spellCheck={false}
+          onChange={e => { e.target.value = e.target.value.toUpperCase(); handleReferralChange(e.target.value); }}
+          onFocus={() => setFocused("ref")}
+          onBlur={() => setFocused("")}
+          aria-invalid={refBad}
+          aria-describedby={refBad ? "referral-code-hint" : undefined}
+          style={pwInputStyle("ref")}
+        />
+        {refBad && (
+          <div id="referral-code-hint" style={{ fontSize: ".74rem", color: "var(--warn, #fbbf24)", marginTop: 6 }}>
+            That doesn&apos;t look like a referral code (it starts with MC-). You can still sign up and add it later in Settings → Plan.
+          </div>
+        )}
+      </div>
 
       {/* Google */}
       <button

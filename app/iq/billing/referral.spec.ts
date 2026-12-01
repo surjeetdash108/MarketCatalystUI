@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { REF_KEY, claimStoredReferral, referralCodeFromSearch, referralLinkFor, rememberReferral, storedReferral } from "./referral";
+import { REF_KEY, REF_RESULT_KEY, claimStoredReferral, forgetReferral, referralCodeFromSearch, referralLinkFor, referralResultMessage, rememberReferral, storedReferral, takeReferralResult } from "./referral";
 import { REFERRAL_STEPS } from "../../refer-a-friend/referral-steps";
 
 function memStore() {
@@ -54,4 +54,41 @@ test("Refer a Friend cards: share link / they get $25 credit / you get $25 credi
   assert.equal(REFERRAL_STEPS[1].body, "After their first payment for Starter, Pro or Elite, $25 comes off their next bill.");
   assert.equal(REFERRAL_STEPS[1].footnote, "New customers only.");
   assert.equal(REFERRAL_STEPS[2].body, "Once their first paid charge goes through (after any free trial), $25 comes off your next bill.");
+});
+
+test("the claim result is kept for the welcome screen, shown once", async () => {
+  const s = memStore();
+  rememberReferral("MC-ABCD2345", s);
+  await claimStoredReferral(async () => ({ ok: false, outcome: "not_first_time" }), s);
+  assert.deepEqual(takeReferralResult(s), { code: "MC-ABCD2345", outcome: "not_first_time" });
+  assert.equal(s.m.has(REF_RESULT_KEY), false);
+  assert.equal(takeReferralResult(s), null);
+});
+
+test("each claim outcome reads plainly", () => {
+  assert.equal(referralResultMessage("MC-ABCD2345", "claimed").ok, true);
+  assert.equal(referralResultMessage("MC-ABCD2345", "already_claimed").ok, true);
+  assert.match(referralResultMessage("MC-ABCD2345", "claimed").text, /\$25 credit after your first payment/);
+  assert.match(referralResultMessage("MC-ABCD2345", "invalid").text, /wasn't found.*Settings → Plan/);
+  assert.match(referralResultMessage("MC-ABCD2345", "self_referral").text, /your own referral code/);
+  assert.match(referralResultMessage("MC-ABCD2345", "not_first_time").text, /new customers only/);
+  for (const o of ["invalid", "self_referral", "not_first_time"]) assert.equal(referralResultMessage("MC-X", o).ok, false);
+});
+
+test("clearing the signup box forgets the code", () => {
+  const s = memStore();
+  rememberReferral("MC-ABCD2345", s);
+  forgetReferral(s);
+  assert.equal(storedReferral(s), null);
+});
+
+test("signup has an optional referral box above Google and email; Settings > Plan has the fallback", () => {
+  const form = readFileSync(new URL("../../auth/signup/signup-form.tsx", import.meta.url), "utf8");
+  const box = form.indexOf('data-testid="signup-referral-input"');
+  assert.ok(box > 0);
+  assert.ok(box < form.indexOf("Continue with Google"), "the box sits above the Google button");
+  assert.doesNotMatch(form.slice(box - 200, box + 200), /required/);
+  const settings = readFileSync(new URL("../screens/settings.tsx", import.meta.url), "utf8");
+  assert.match(settings, /\/api\/billing\/referral\/status/);
+  assert.match(settings, /Have a referral code\?/);
 });
