@@ -192,6 +192,9 @@ export function ScreenerScreen() {
 
   /* ── Selection / chart state ── */
   const [scrSel, setScrSel] = useState("");
+  // Search inside the Results list (ticker or company name); the box opens from the header's search button.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
 
   function togglePreset(idx: number) {
     setActivePresets(prev => {
@@ -314,8 +317,14 @@ export function ScreenerScreen() {
     return true;
   });
 
+  // The results the list actually shows: the filtered set narrowed by the search box.
+  const q = searchQ.trim().toLowerCase();
+  const shown = q
+    ? filtered.filter(s => s.ticker.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
+    : filtered;
+
   /* selected stock — fall back to first result if current sel drops out */
-  const selStock = filtered.find(s => s.ticker === scrSel) ?? filtered[0] ?? null;
+  const selStock = shown.find(s => s.ticker === scrSel) ?? shown[0] ?? null;
   const selSym   = selStock?.ticker ?? "";
 
   /* Live on-demand price for the selected stock — the same source the detail
@@ -517,13 +526,60 @@ export function ScreenerScreen() {
           listCard={
             <StockListCard
               title="Results"
-              headerRight={<span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>{hasActiveFilters ? `${filtered.length} matches` : "No filters"}</span>}
-              isEmpty={filtered.length === 0}
+              headerRight={
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <button
+                    type="button"
+                    aria-label="Search results"
+                    aria-pressed={searchOpen}
+                    title="Search results"
+                    disabled={!hasActiveFilters}
+                    onClick={() => { setSearchOpen(o => !o); if (searchOpen) setSearchQ(""); }}
+                    style={{
+                      display: "grid", placeItems: "center", width: 26, height: 26, padding: 0,
+                      border: "1px solid var(--border-soft)", borderRadius: 6,
+                      background: searchOpen ? "var(--surface-3)" : "transparent",
+                      color: searchOpen ? "var(--text-hi)" : "var(--text-dim-solid)",
+                      cursor: hasActiveFilters ? "pointer" : "default", opacity: hasActiveFilters ? 1 : 0.5,
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                  </button>
+                  <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>
+                    {hasActiveFilters ? (q ? `${shown.length} of ${filtered.length}` : `${filtered.length} matches`) : "No filters"}
+                  </span>
+                </span>
+              }
+              toolbar={searchOpen && hasActiveFilters ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "8px 12px", padding: "0 10px", height: 32, border: "1px solid var(--border-soft)", borderRadius: 8, background: "var(--surface-2)" }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim-solid)" strokeWidth="2" strokeLinecap="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <input
+                    autoFocus
+                    value={searchQ}
+                    onChange={e => setSearchQ(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Escape") { setSearchQ(""); setSearchOpen(false); } }}
+                    placeholder="Search ticker or company"
+                    aria-label="Search results by ticker or company"
+                    style={{ flex: 1, minWidth: 0, height: "100%", border: 0, outline: "none", background: "transparent", color: "var(--text-hi)", fontSize: 13 }}
+                  />
+                  {searchQ && (
+                    <button type="button" aria-label="Clear search" onClick={() => setSearchQ("")}
+                      style={{ border: 0, background: "transparent", color: "var(--text-dim-solid)", cursor: "pointer", fontSize: 14, padding: "0 2px" }}>×</button>
+                  )}
+                </div>
+              ) : null}
+              isEmpty={shown.length === 0}
               loading={hasActiveFilters && companiesLoading}
-              emptyMessage={hasActiveFilters ? "No matches — try relaxing filters." : "Select a filter to start screening — presets, sector, or any criterion below."}
+              emptyMessage={!hasActiveFilters ? "Select a filter to start screening — presets, sector, or any criterion below." : q ? `No results match “${searchQ.trim()}”.` : "No matches — try relaxing filters."}
               maxListHeight={414}
             >
-              {filtered.map((s, i) => {
+              {shown.map((s, i) => {
                 // The selected row uses the same live price the detail panel shows.
                 const px = s.ticker === selSym ? (selLive?.price ?? byTicker.get(s.ticker)?.price ?? null) : (byTicker.get(s.ticker)?.price ?? null);
                 return (
