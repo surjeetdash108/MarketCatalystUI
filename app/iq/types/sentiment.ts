@@ -10,6 +10,10 @@ export interface MarketSentimentDoc {
   components?: Record<string, number>;
   /** Raw readings behind each score, for checking by hand. */
   inputs?: Record<string, number | null>;
+  /** The scraped doc's own previous close / 1 week / 1 month / 1 year readings (0–100). */
+  past?: { previousClose?: number | null; oneWeekAgo?: number | null; oneMonthAgo?: number | null; oneYearAgo?: number | null };
+  /** How the value was made: "scraped" (feargreedmeter.com) or absent for our own computed index. */
+  method?: string;
   /** True while today's session is still running (value moves until the close). */
   intraday?: boolean;
   updatedAt?: string;

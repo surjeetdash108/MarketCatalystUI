@@ -7,7 +7,7 @@ import { apiGet } from "../backend";
 import { useIQActions, ExpandBtn } from "../shell";
 import { type Mover, type SectorRow, type Earning, type FolioItem, type WatchItem, maPostureLabel, isLeveragedProduct } from "../data";
 import { FearGreedPanel } from "../fear-greed-gauge";
-import { fgPastReadings } from "../fear-greed";
+import { fgPastFromDoc, fgPastReadings } from "../fear-greed";
 import { fmt, sign, cls, arr, Spark, StockLogo, heatCol, DataState, NotAvailable, VendorTag, useShowVendorTags, vendorText, cleanCatalystText } from "../utils";
 import { fmtDate, etTodayIso } from "../calendar-range";
 import { useApiList } from "../hooks/useApiList";
@@ -502,8 +502,10 @@ export function DashboardScreen() {
   const fgUpdated = fearGreed?.updatedAt ?? null;
   // Composite F&G history (market_sentiment_history) — backs the history drawer.
   const { data: fgHistory } = useApiList<MarketSentimentHistoryDoc>("/market-data/market-sentiment-history");
-  // Previous close / 1 week / 1 month / 1 year ago beside the gauge, from that history.
-  const fgPast = fgPastReadings(fgHistory, fgAsOf);
+  // Previous close / 1 week / 1 month / 1 year ago beside the gauge: the value's own source
+  // gives them (scraped doc); only without them, from our stored history.
+  const fgPastOwn = fgPastFromDoc(fearGreed?.past);
+  const fgPast = fgPastOwn.length > 0 ? fgPastOwn : fgPastReadings(fgHistory, fgAsOf);
   // EDGAR 8-K earnings announcements (session + price reaction).
   const { data: earningsAnnouncements } = useApiList<EarningsAnnouncementDoc>("/market-data/earnings-announcements");
   const { data: consensusLive, loading: consensusLoading } = useApiList<AnalystConsensusDoc>(analystAllowed ? "/market-data/analyst-actions" : null);

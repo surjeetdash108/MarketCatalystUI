@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { FG_ZONES, fgZone, fgPastReadings } from "./fear-greed";
+import { FG_ZONES, fgZone, fgPastReadings, fgPastFromDoc } from "./fear-greed";
 import { FearGreedGauge, FearGreedPanel } from "./fear-greed-gauge";
 
 describe("fgZone", () => {
@@ -101,5 +101,20 @@ describe("FearGreedPanel", () => {
     const h = renderToStaticMarkup(createElement(FearGreedPanel, { value: 33, past: [], id: "p" }));
     assert.doesNotMatch(h, /fg-past/);
     assert.match(h, /fg-cnn-gauge/);
+  });
+});
+
+describe("fgPastFromDoc", () => {
+  it("takes the four readings the scraped doc carries", () => {
+    const rows = fgPastFromDoc({ previousClose: 29, oneWeekAgo: 11, oneMonthAgo: 26, oneYearAgo: 22 });
+    assert.deepEqual(rows.map(r => [r.label, r.value]), [["Previous close", 29], ["1 week ago", 11], ["1 month ago", 26], ["1 year ago", 22]]);
+  });
+  it("leaves a missing or impossible number out, never fills it in", () => {
+    const rows = fgPastFromDoc({ previousClose: 29, oneWeekAgo: null, oneMonthAgo: 140, oneYearAgo: 22 });
+    assert.deepEqual(rows.map(r => r.label), ["Previous close", "1 year ago"]);
+  });
+  it("is empty without the block, so the card falls back to the stored history", () => {
+    assert.deepEqual(fgPastFromDoc(undefined), []);
+    assert.deepEqual(fgPastFromDoc(null), []);
   });
 });

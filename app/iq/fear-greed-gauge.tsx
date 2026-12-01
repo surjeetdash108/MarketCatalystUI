@@ -89,7 +89,7 @@ export function FearGreedPast({ rows }: { rows: FgPast[] }) {
       {rows.map(r => {
         const z = fgZone(r.value);
         return (
-          <div className="fg-past-row" key={r.label} title={`${r.date}: ${r.value}`}>
+          <div className="fg-past-row" key={r.label} title={r.date ? `${r.date}: ${r.value}` : `${r.label}: ${r.value}`}>
             <div>
               <div className="fg-past-k">{r.label}</div>
               <div className="fg-past-v">{z.label}</div>
