@@ -96,9 +96,17 @@ const pinCss = (width: number) => `
    (only the tab rail stays on screen), so it is not listed here. */
 @media (min-width: ${width + PIN_SIDES}px) {
   .sl-main-scroll .mod-switch-pin,
-  .mf-main-scroll .mod-switch-pin,
   .as-main-scroll .mod-switch-pin {
     position: fixed !important;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 950;
+  }
+  /* Money Flow shows the trial banner above its top bar, so a viewport-fixed toggle would sit on
+     the banner. Anchor it to the (sticky) top bar instead: same centred spot, but it moves with the bar. */
+  .mf-topbar .mod-switch-pin {
+    position: absolute !important;
     top: 7px;
     left: 50%;
     transform: translateX(-50%);
