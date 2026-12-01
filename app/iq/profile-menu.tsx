@@ -122,9 +122,7 @@ export function ProfileMenu() {
           <button className="pd-item" onClick={() => go("/settings")}>
             <span className="pd-icon">⚙</span> Settings
           </button>
-          <button className="pd-item" onClick={() => go("/menu/notes")}>
-            <span className="pd-icon">📝</span> Chart Notes
-          </button>
+          {/* Chart Notes is hidden from the menu for now; the page (/menu/notes) still exists. */}
           <button className="pd-item" onClick={() => go("/manage-plan")}>
             <span className="pd-icon">◈</span> Manage Plan
           </button>

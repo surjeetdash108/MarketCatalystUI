@@ -102,6 +102,10 @@ export function ChoosePlanScreen({
         </div>
       )}
 
+      <div data-testid="choose-plan-cancel-note" style={{ marginBottom: 12, textAlign: "center", fontSize: ".86rem", fontWeight: 600, color: "var(--text-dim-solid)" }}>
+        Cancel anytime. No questions asked.
+      </div>
+
       {/* Interval switcher */}
       <div
         role="group"
@@ -460,11 +464,6 @@ export function ChoosePlanScreen({
                 >
                   {ctaText}
                 </Link>
-              )}
-              {!isCurrent && (
-                <div data-testid={`choose-plan-cancel-note-${p.id}`} style={{ marginTop: 8, textAlign: "center", fontSize: ".74rem", color: "var(--text-dim-solid)" }}>
-                  Cancel anytime. No questions asked.
-                </div>
               )}
             </div>
           );
