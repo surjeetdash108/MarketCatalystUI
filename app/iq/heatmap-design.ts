@@ -408,6 +408,38 @@ export function squarify(items: LItem[], x: number, y: number, w: number, h: num
 /** Key of the bundled "+N more" tile in a packed layout. */
 export const MORE_KEY = "__more__";
 
+/**
+ * How much of its true weight the "N more" tile is drawn at. A long tail of
+ * small stocks adds up (114 of them filled about a sixth of Electronic
+ * Technology), and that block says nothing a click does not. Drawing it at
+ * this fraction gives the room to the stocks that carry a name and a move.
+ * It is a bundle, not one company, so its area was never a reading; the number
+ * on it and the colour (the tail's average move) are.
+ */
+export const MORE_AREA_SHARE = 0.15;
+
+/**
+ * The most of its sector the "N more" tile may take. A fraction of the tail is
+ * not enough in a busy sector (Finance's tail was most of its market cap, so
+ * even a fraction was a big block), so the tile is also capped at this share
+ * of the box.
+ */
+export const MORE_MAX_BOX_SHARE = 0.035;
+
+/**
+ * The weight the "N more" tile is laid out at, given the weight of the kept
+ * stocks, of the tail, and the box's area: the tail scaled down by
+ * MORE_AREA_SHARE, capped to MORE_MAX_BOX_SHARE of the box, and never below
+ * what a legible "N more" needs (`minMore`, with some margin, but at most 30%
+ * of a very small box). Area share a = w / (kept + w), so w = a·kept / (1 − a).
+ */
+export function moreBundleWeight(keptWeight: number, tailWeight: number, boxArea: number, minMore: [number, number]): number {
+  const forShare = (a: number) => (keptWeight * a) / (1 - a);
+  const capped = Math.min(tailWeight * MORE_AREA_SHARE, forShare(MORE_MAX_BOX_SHARE));
+  const floorShare = Math.min(0.3, (minMore[0] * minMore[1] * 1.3) / Math.max(1, boxArea));
+  return Math.max(capped, forShare(floorShare));
+}
+
 export interface Packed<T> {
   /** Stocks that keep a tile of their own, largest first. */
   visible: T[];
@@ -436,11 +468,27 @@ export function packStocks<T extends { sym: string; weight: number }>(
     const visible = stocks.slice(0, cutoff);
     const more = stocks.slice(cutoff);
     const items: LItem[] = visible.map(s => ({ key: s.sym, weight: s.weight }));
-    if (more.length > 0) items.push({ key: MORE_KEY, weight: more.reduce((n, s) => n + s.weight, 0) });
     // The bundle goes last even when it outweighs the smallest kept stocks (a long
     // tail adds up): sorted by weight it would take the top-left corner and read as
     // the sector's biggest company.
-    return { visible, more, rects: new Map(squarify(items, 0, 0, w, h).map(r => [r.key, r])) };
+    if (more.length === 0) {
+      return { visible, more, rects: new Map(squarify(items, 0, 0, w, h).map(r => [r.key, r])) };
+    }
+    const kept = visible.reduce((n, s) => n + s.weight, 0);
+    const tail = more.reduce((n, s) => n + s.weight, 0);
+    // The small bundle can land as a sliver (7 x 120 px beside a giant like Eli
+    // Lilly), which is unreadable and, worse, fails the minimum and makes the
+    // search below throw every other stock away. So when the shrunk bundle comes out
+    // too thin to read, grow it step by step, up to its true weight.
+    let weight = moreBundleWeight(kept, tail, w * h, minMore);
+    let rects = new Map(squarify([...items, { key: MORE_KEY, weight }], 0, 0, w, h).map(r => [r.key, r]));
+    for (let grow = 0; grow < 8 && weight < tail; grow++) {
+      const m = rects.get(MORE_KEY);
+      if (m && m.w >= minMore[0] && m.h >= minMore[1]) break;
+      weight = Math.min(tail, weight * 2);
+      rects = new Map(squarify([...items, { key: MORE_KEY, weight }], 0, 0, w, h).map(r => [r.key, r]));
+    }
+    return { visible, more, rects };
   };
 
   const fits = (cutoff: number): boolean => {
