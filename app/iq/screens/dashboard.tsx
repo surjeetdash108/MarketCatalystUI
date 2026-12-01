@@ -430,6 +430,9 @@ const WMN_REFETCH_MS = 5 * 60 * 1000;
 const EMPTY_TICKERS: string[] = [];
 const EMPTY_WEIGHTS: Array<{ ticker: string }> = [];
 
+/** What Matters Now is hidden on the dashboard for now; flip to bring the card back. */
+const SHOW_WHAT_MATTERS_NOW = false;
+
 /** What Matters Now open/collapsed, kept in localStorage ("0" = collapsed). */
 const WMN_OPEN_KEY = "mc_wmn_open";
 const wmnOpenListeners = new Set<() => void>();
@@ -825,7 +828,8 @@ export function DashboardScreen() {
         <div className="col-12 dash-split">
         <div className="dash-left">
         <div className="col-12 wmn-left" style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-          <div className="wmn open">
+          {/* What Matters Now is hidden for now (2026-12-02); set SHOW_WHAT_MATTERS_NOW to true to bring it back. */}
+          {SHOW_WHAT_MATTERS_NOW && <div className="wmn open">
             <div className="wmnc-head" style={wmnOpen ? undefined : { paddingBottom: 14 }}>
               <div className="t">
                 <div className="wmn-orb">
@@ -846,7 +850,7 @@ export function DashboardScreen() {
                 ? <WmnCarousel slides={wmnSlides} />
                 : <DataState loading={!wmn} label="No market-moving activity to summarise yet." />}
             </div>}
-          </div>
+          </div>}
 
           {/* Alpha Signals: top 2 bullish + top 2 bearish, intraday and swing.
               Renders nothing unless the plan includes Alpha Signals (never in the trial). */}
