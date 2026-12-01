@@ -622,7 +622,7 @@ export function PlanSettingsCard({ isStaff }: { isStaff: boolean }) {
     badge = "Full access";
     line = "Paid plans are launching soon. You won't be charged anything until then.";
   } else if (status === "INTRO") {
-    badge = "Market Catalyst intro";
+    badge = "Free trial";
     line = `Your free trial ends on ${shortDate(ent?.introEndsAt)}. If you choose a plan before then, your first charge is on ${shortDate(ent?.introEndsAt)}, when the trial ends. If you choose one after, you're charged when you buy it.`;
   } else if (subscribed) {
     badge = `${ent?.planName ?? ""}${cadence ? ` · ${cadence}` : ""}`;
@@ -654,7 +654,7 @@ export function PlanSettingsCard({ isStaff }: { isStaff: boolean }) {
             <button className="planbtn" style={btn} data-testid="settings-plan-history" onClick={() => (window.location.href = "/manage-plan#history")}>Purchase history</button>
           </>
         ) : (
-          <button className="planbtn" style={btn} data-testid="settings-see-plans" onClick={() => (window.location.href = "/choose-plan")}>See the plans</button>
+          <button className="planbtn planbtn-primary" style={btn} data-testid="settings-see-plans" onClick={() => (window.location.href = "/choose-plan")}>See the plans</button>
         )}
       </div>
       {!isStaff && <ReferralCodeBox />}
