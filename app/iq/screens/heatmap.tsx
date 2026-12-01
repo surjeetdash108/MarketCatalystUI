@@ -370,12 +370,16 @@ function HeatmapInner() {
   const moreTile = (sector: string, more: HmStock[], r: LRect) => {
     const avg = avgChg(more);
     const hc = heatTile(avg);
-    const fs = Math.min(tileFontRem(r.w, r.h), 1);
     const hitMore = query !== "" && more.some(st => st.sym.includes(query));
-    // "128 more", or just the number when even that does not fit (mono type: about
-    // 0.6em a character). No "+" and no "smaller stocks": it read as a count to add.
-    const labels = [`${more.length} more`, `${more.length}`];
-    const label = labels.find(t => t.length * fs * 16 * 0.62 + 12 <= r.w) ?? labels[1];
+    // "128 more" at the largest type that fits the tile's width (mono type: about
+    // 0.62em a character), down to 0.62rem; just the number when even that does not
+    // fit. No "+" and no "smaller stocks": it read as a count to add.
+    const full = `${more.length} more`;
+    const wide = Math.min(tileFontRem(r.w, r.h), 1);
+    const fitFull = (r.w - 12) / (full.length * 16 * 0.62);
+    const useFull = Math.min(wide, fitFull) >= 0.62;
+    const label = useFull ? full : `${more.length}`;
+    const fs = useFull ? Math.min(wide, fitFull) : Math.min(wide, (r.w - 12) / (label.length * 16 * 0.62));
     return (
       <div key={MORE_KEY} role="button" tabIndex={0}
         className={`hm2-tile more${query !== "" && !hitMore ? " dim" : ""}${hitMore ? " mark" : ""}`}
