@@ -461,6 +461,11 @@ export function ChoosePlanScreen({
                   {ctaText}
                 </Link>
               )}
+              {!isCurrent && (
+                <div data-testid={`choose-plan-cancel-note-${p.id}`} style={{ marginTop: 8, textAlign: "center", fontSize: ".74rem", color: "var(--text-dim-solid)" }}>
+                  Cancel anytime. No questions asked.
+                </div>
+              )}
             </div>
           );
         })}

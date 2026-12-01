@@ -3005,22 +3005,6 @@ export function StockScreen({
                       <TrGauge val={gv} label={rating} />
                       {techRating && <RatingTally t={techRating.all} />}
                     </div>
-                    {consensusDoc && consensusDoc.priceTargetConsensus != null && consensusDoc.priceTargetConsensus > 0 && (
-                      <div className="sd-target">
-                        <div><span>Target</span>${consensusDoc.priceTargetConsensus.toFixed(0)}</div>
-                        {dispPrice != null && dispPrice > 0 && (
-                          <div>
-                            <span>Upside</span>
-                            <b style={{ color: consensusDoc.priceTargetConsensus >= dispPrice ? "var(--up)" : "var(--down)" }}>
-                              {consensusDoc.priceTargetConsensus >= dispPrice ? "+" : ""}{(((consensusDoc.priceTargetConsensus - dispPrice) / dispPrice) * 100).toFixed(1)}%
-                            </b>
-                          </div>
-                        )}
-                        {consensusDoc.priceTargetLow != null && consensusDoc.priceTargetLow > 0 && consensusDoc.priceTargetHigh != null && consensusDoc.priceTargetHigh > 0 && (
-                          <div><span>Range</span>${consensusDoc.priceTargetLow.toFixed(0)}–${consensusDoc.priceTargetHigh.toFixed(0)}</div>
-                        )}
-                      </div>
-                    )}
                   </section>
                 </div>
                 <div className="sd-tc-foot">

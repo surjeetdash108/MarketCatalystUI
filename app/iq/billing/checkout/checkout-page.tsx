@@ -26,7 +26,7 @@ import { paymentAdapterFor } from "./adapters";
 import { notConnectedAdapter } from "./not-connected-form";
 import { handleStripeAction, setStripeCheckoutContext } from "./stripe-payment-form";
 import { fieldStyle, labelStyle } from "./address-fields";
-import { canComplete, cadence, exitPath } from "./model";
+import { canComplete, exitPath } from "./model";
 import type { PaymentAdapter, PaymentFormValue, PaymentResult } from "./payment-form";
 import { ConsentText, SummaryCard, TrialBox } from "./summary-card";
 import { LegalModal } from "../../../auth/legal/legal-modal";
@@ -494,7 +494,6 @@ export function CheckoutPage() {
   }
 
   const money = (n: number) => formatMoney(n, plan.currency);
-  const c = cadence(interval);
   // The server's preview (with its consent version) must have arrived: the
   // placeholder summary shown while it loads cannot be agreed to.
   const ready = canComplete({ consent, address: payment.address, paymentReady: payment.ready && !!preview?.consent?.version, busy });
@@ -605,7 +604,6 @@ export function CheckoutPage() {
                     )}
                   </>
                 )}
-                {step === 2 && <p style={{ margin: 0, fontSize: ".72rem", color: "var(--text-dim-solid)", textAlign: "center" }}>Renews {c.word} until you cancel.</p>}
               </>
             }
           />
