@@ -131,9 +131,11 @@ export function StockRow({
 
 /* ── StockListCard: 340px card with scrollable list ── */
 export function StockListCard({
-  title, titleCount, headerRight, isEmpty, emptyMessage = "No items.", loading, maxListHeight, showVendor = true, children,
+  title, titleCount, headerRight, toolbar, isEmpty, emptyMessage = "No items.", loading, maxListHeight, showVendor = true, children,
 }: {
   title: string;
+  /** Optional row between the header and the list (e.g. a search box). */
+  toolbar?: ReactNode;
   /** Optional count pill rendered right after the title (e.g. "Holdings 3"). */
   titleCount?: ReactNode;
   headerRight?: ReactNode;
@@ -169,6 +171,7 @@ export function StockListCard({
           </span>
           {headerRight}
         </div>
+        {toolbar}
         <div className="pf-list" style={{ flex: 1, maxHeight: maxListHeight ?? "none", overflowY: "auto" }}>
           {isEmpty ? <DataState loading={loading} label={emptyMessage} /> : children}
         </div>

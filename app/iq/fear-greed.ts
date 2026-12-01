@@ -33,9 +33,34 @@ export function fgZone(v: number): FgZone {
 export interface FgPast {
   /** "Previous close", "1 week ago", ... */
   label: string;
-  /** The session (YYYY-MM-DD) the reading is from. */
-  date: string;
+  /** The session (YYYY-MM-DD) the reading is from; absent when the source gives only the number. */
+  date?: string;
   value: number;
+}
+
+/** The previous close / 1 week / 1 month / 1 year readings a source hands over with its value (the scraped doc's `past`). */
+export interface FgPastDoc {
+  previousClose?: number | null;
+  oneWeekAgo?: number | null;
+  oneMonthAgo?: number | null;
+  oneYearAgo?: number | null;
+}
+
+/**
+ * The past rows from the doc's own `past` block. A row whose number is missing
+ * or outside 0-100 is left out, never filled in; an empty result means "use the stored history".
+ */
+export function fgPastFromDoc(past: FgPastDoc | null | undefined): FgPast[] {
+  if (!past) return [];
+  const rows: Array<[string, number | null | undefined]> = [
+    ["Previous close", past.previousClose],
+    ["1 week ago", past.oneWeekAgo],
+    ["1 month ago", past.oneMonthAgo],
+    ["1 year ago", past.oneYearAgo],
+  ];
+  return rows
+    .filter((r): r is [string, number] => typeof r[1] === "number" && Number.isFinite(r[1]) && r[1] >= 0 && r[1] <= 100)
+    .map(([label, value]) => ({ label, value: Math.round(value) }));
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
