@@ -59,10 +59,56 @@ export async function claimStoredReferral(
   const code = storedReferral(store);
   if (!code) return "none";
   try {
-    const r = (await post("/api/billing/referral/claim", { code })) as { ok?: boolean } | null;
+    const r = (await post("/api/billing/referral/claim", { code })) as { ok?: boolean; outcome?: string } | null;
     store?.removeItem(REF_KEY);
+    // Kept for the welcome screen to say whether the code was applied.
+    try {
+      store?.setItem(REF_RESULT_KEY, JSON.stringify({ code, outcome: r?.outcome ?? (r?.ok ? "claimed" : "invalid") }));
+    } catch {
+      /* storage unavailable */
+    }
     return r?.ok ? "claimed" : "refused";
   } catch {
     return "error";
+  }
+}
+
+/** The signup screen's referral box was cleared or holds no valid code. */
+export function forgetReferral(store: Store | null = local()): void {
+  try {
+    store?.removeItem(REF_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** Where claimStoredReferral leaves the server's answer for the welcome screen. */
+export const REF_RESULT_KEY = "mc_ref_result";
+
+/** The claim result left by signup, removed once read (shown once). */
+export function takeReferralResult(store: Store | null = local()): { code: string; outcome: string } | null {
+  try {
+    const raw = store?.getItem(REF_RESULT_KEY);
+    if (!raw) return null;
+    store?.removeItem(REF_RESULT_KEY);
+    const v = JSON.parse(raw) as { code?: unknown; outcome?: unknown };
+    return typeof v.code === "string" && typeof v.outcome === "string" ? { code: v.code, outcome: v.outcome } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What a claim outcome means to the user. */
+export function referralResultMessage(code: string, outcome: string): { ok: boolean; text: string } {
+  switch (outcome) {
+    case "claimed":
+    case "already_claimed":
+      return { ok: true, text: `Referral code ${code} applied. You and your friend each get $25 credit after your first payment.` };
+    case "self_referral":
+      return { ok: false, text: `${code} is your own referral code, so it can't be applied.` };
+    case "not_first_time":
+      return { ok: false, text: `Referral codes are for new customers only, so ${code} couldn't be applied.` };
+    default:
+      return { ok: false, text: `Referral code ${code} wasn't found. Check it with your friend, then add it in Settings → Plan.` };
   }
 }

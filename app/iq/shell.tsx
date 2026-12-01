@@ -1569,6 +1569,7 @@ export function IQShell({ children }: { children: React.ReactNode }) {
                 style={{ height: "100vh", overflowY: "auto", overflowX: "hidden", background: "var(--bg)", width: "100%" }}
                 className="as-main-scroll"
               >
+                {ent?.status === "INTRO" && <ContextualBanner ent={ent} />}
                 {children}
               </main>
             ) : isSlPage ? (
@@ -1576,6 +1577,7 @@ export function IQShell({ children }: { children: React.ReactNode }) {
                 style={{ height: "100vh", overflowY: "auto", overflowX: "hidden", background: "var(--th-08090a, #08090a)", width: "100%" }}
                 className="sl-main-scroll"
               >
+                {ent?.status === "INTRO" && <ContextualBanner ent={ent} />}
                 {children}
               </main>
             ) : isSiPage ? (

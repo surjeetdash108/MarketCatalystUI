@@ -7,9 +7,11 @@ import { firebaseAuth } from "../../firebase";
 import { useAppSelector } from "../../store/hooks";
 import { isProfileIncomplete } from "../../profile/profile-fields";
 import { useIQActions, type FontKey } from "../shell";
-import { apiPatch } from "../backend";
+import { apiPatch, apiPost } from "../backend";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { useEntitlements } from "../hooks/useEntitlements";
+import { useApiResource } from "../hooks/useApiResource";
+import { normaliseReferralCode, referralResultMessage } from "../billing/referral";
 import { MarketingEmailToggle } from "../marketing-email-toggle";
 
 const FONTS: { key: FontKey; rank: number; label: string; desc: string; stack: string }[] = [
@@ -655,6 +657,79 @@ export function PlanSettingsCard({ isStaff }: { isStaff: boolean }) {
           <button className="planbtn" style={btn} data-testid="settings-see-plans" onClick={() => (window.location.href = "/choose-plan")}>See the plans</button>
         )}
       </div>
+      {!isStaff && <ReferralCodeBox />}
     </div>
+  );
+}
+
+/**
+ * "Have a referral code?" — for anyone who missed it at signup (Google from the
+ * login page, another device, or forgot). Shown only while a claim can still
+ * succeed: no code yet and a first-time customer (GET /api/billing/referral/status).
+ */
+function ReferralCodeBox() {
+  const { data } = useApiResource<{ claimedCode: string | null; canClaim: boolean }>("/api/billing/referral/status");
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [applied, setApplied] = useState<string | null>(null);
+  const claimed = applied ?? data?.claimedCode ?? null;
+
+  if (claimed) {
+    return (
+      <div className="st-row" data-testid="settings-referral-claimed" style={{ marginTop: 10 }}>
+        <div>
+          <div className="st-t">Referred by a friend ✓</div>
+          <div className="st-d">
+            {msg?.ok ? msg.text : `Code ${claimed}. You and your friend each get $25 credit after your first payment.`}
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!data?.canClaim) return null;
+
+  async function apply(e: React.FormEvent) {
+    e.preventDefault();
+    const code = normaliseReferralCode(input);
+    if (!code) {
+      setMsg({ ok: false, text: "That doesn't look like a referral code (it starts with MC-)." });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await apiPost<{ ok?: boolean; outcome?: string }>("/api/billing/referral/claim", { code });
+      const m = referralResultMessage(code, r?.outcome ?? (r?.ok ? "claimed" : "invalid"));
+      setMsg(m);
+      if (r?.ok) setApplied(code);
+    } catch {
+      setMsg({ ok: false, text: "Couldn't apply the code right now. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="st-row" data-testid="settings-referral" onSubmit={apply} style={{ marginTop: 10, flexWrap: "wrap", gap: 10 }}>
+      <div style={{ flex: "1 1 260px" }}>
+        <div className="st-t">Have a referral code?</div>
+        <div className="st-d">Add the code a friend shared with you. You each get $25 credit after your first payment.</div>
+        {msg && (
+          <div data-testid="settings-referral-msg" style={{ fontSize: ".78rem", marginTop: 6, color: msg.ok ? "var(--up)" : "var(--warn, #fbbf24)" }}>{msg.text}</div>
+        )}
+      </div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <input
+          className="mv-sel" data-testid="settings-referral-input" type="text" placeholder="MC-ABCD2345"
+          aria-label="Referral code" autoComplete="off" spellCheck={false}
+          value={input} onChange={(e) => setInput(e.target.value.toUpperCase())}
+          style={{ minWidth: 160 }}
+        />
+        <button className="btn primary" type="submit" disabled={busy || !input.trim()} data-testid="settings-referral-apply">
+          {busy ? "Applying…" : "Apply"}
+        </button>
+      </div>
+    </form>
   );
 }

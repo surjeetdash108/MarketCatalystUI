@@ -21,9 +21,9 @@ test("Strategy Lab stays locked if the plan can't be loaded (it runs in the brow
   assert.match(read("app/iq/entitlement-gate.tsx"), /const failClosed = \(key === "strategyLab" \|\| key === "alphaSignals"\) && !state\.data && state\.error;/);
 });
 
-test("the trial banner also shows on Stock Intelligence and Money Flow", () => {
+test("the trial banner also shows on Stock Intelligence, Money Flow, Strategy Lab and Alpha Signals", () => {
   const s = read("app/iq/shell.tsx");
-  assert.equal(s.match(/\{ent\?\.status === "INTRO" && <ContextualBanner ent=\{ent\} \/>\}/g)?.length, 2);
+  assert.equal(s.match(/\{ent\?\.status === "INTRO" && <ContextualBanner ent=\{ent\} \/>\}/g)?.length, 4);
 });
 
 test("Money Flow shows a progress bar while the board loads", () => {

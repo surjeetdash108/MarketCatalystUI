@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEntitlements } from "./hooks/useEntitlements";
 import { welcomeDecision } from "./welcome/welcome-rule";
 import { apiPost } from "./backend";
+import { referralResultMessage, takeReferralResult } from "./billing/referral";
 
 export function WelcomeFeedbackModals() {
   const { data: ent } = useEntitlements();
@@ -12,6 +13,8 @@ export function WelcomeFeedbackModals() {
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackText, setFeedbackText] = useState("");
   const [feedbackSent, setFeedbackSent] = useState(false);
+  // Whether the referral code entered at signup was applied (shown once, here).
+  const [refMsg, setRefMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -20,6 +23,8 @@ export function WelcomeFeedbackModals() {
     if (decision === "wait") return;
     if (decision === "show") {
       setShowWelcome(true);
+      const ref = takeReferralResult();
+      if (ref) setRefMsg(referralResultMessage(ref.code, ref.outcome));
       return;
     }
     window.localStorage.removeItem("mc_show_welcome");
@@ -156,9 +161,29 @@ export function WelcomeFeedbackModals() {
             >
               As a thank-you for being a valued customer, enjoy <b>7 days of complimentary, unlimited access</b> to{" "}
               <span style={{ color: "#4ade80", fontWeight: 700 }}>MarketCatalyst</span>,{" "}
-              <span style={{ color: "#7fa8d0", fontWeight: 700 }}>Stock Intelligence</span>, and{" "}
-              <span style={{ color: "#e0bb5e", fontWeight: 700 }}>Money Flow</span>.
+              <span style={{ color: "#7fa8d0", fontWeight: 700 }}>Stock Intelligence</span>,{" "}
+              <span style={{ color: "#e0bb5e", fontWeight: 700 }}>Money Flow</span>,{" "}
+              <span style={{ color: "#8b7cf6", fontWeight: 700 }}>Alpha Signals</span> and{" "}
+              <span style={{ color: "#c9a24a", fontWeight: 700 }}>Strategy Lab</span>.
             </p>
+
+            {refMsg && (
+              <p
+                data-testid="welcome-referral-result"
+                style={{
+                  margin: "0 0 18px",
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  fontSize: ".84rem",
+                  lineHeight: 1.5,
+                  color: refMsg.ok ? "#86efac" : "#fcd34d",
+                  background: refMsg.ok ? "rgba(74, 222, 128, 0.10)" : "rgba(252, 211, 77, 0.10)",
+                  border: `1px solid ${refMsg.ok ? "rgba(74, 222, 128, 0.3)" : "rgba(252, 211, 77, 0.3)"}`,
+                }}
+              >
+                {refMsg.text}
+              </p>
+            )}
 
             <button
               type="button"
