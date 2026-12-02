@@ -2102,7 +2102,7 @@ export function InsiderScreen() {
           fontWeight: 500,
         }}
       >
-        MarketCatalyst LLC is not a registered investment advisor. Information is for educational purposes only and
+        MarketCatalyst Analytics LLC is not a registered investment advisor. Information is for educational purposes only and
         is not investment advice. Sources: SEC Form 4 and Form 13F institutional ownership filings via EDGAR and market data feeds.
       </div>
     </div>

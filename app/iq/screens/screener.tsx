@@ -139,8 +139,7 @@ export function ScreenerScreen() {
 
   /* ── Selection / chart state ── */
   const [scrSel, setScrSel] = useState("");
-  // Search inside the Results list (ticker or company name); the box opens from the header's search button.
-  const [searchOpen, setSearchOpen] = useState(false);
+  // Search inside the Results list (ticker or company name); the box shows whenever a filter is on.
   const [searchQ, setSearchQ] = useState("");
 
   function togglePreset(idx: number) {
@@ -158,6 +157,7 @@ export function ScreenerScreen() {
     setSalesGt20(false); setEpsGt25(false); setMarginPos(false);
     setRatingBuy(false); setMcGt10(false); setRvolGt15(false);
     setDmaAbove(false); setRsiBand(false); setPriceGt5(false);
+    setSearchQ("");
   }
 
   /* ── Saved screens (users/{uid}/saved_screens, up to SAVED_SCREEN_LIMIT) ── */
@@ -462,43 +462,20 @@ export function ScreenerScreen() {
             <StockListCard
               title="Results"
               headerRight={
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  <button
-                    type="button"
-                    aria-label="Search results"
-                    aria-pressed={searchOpen}
-                    title="Search results"
-                    disabled={!hasActiveFilters}
-                    onClick={() => { setSearchOpen(o => !o); if (searchOpen) setSearchQ(""); }}
-                    style={{
-                      display: "grid", placeItems: "center", width: 26, height: 26, padding: 0,
-                      border: "1px solid var(--border-soft)", borderRadius: 6,
-                      background: searchOpen ? "var(--surface-3)" : "transparent",
-                      color: searchOpen ? "var(--text-hi)" : "var(--text-dim-solid)",
-                      cursor: hasActiveFilters ? "pointer" : "default", opacity: hasActiveFilters ? 1 : 0.5,
-                    }}
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                      <circle cx="11" cy="11" r="7" />
-                      <path d="m20 20-3.5-3.5" />
-                    </svg>
-                  </button>
-                  <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>
-                    {hasActiveFilters ? (q ? `${shown.length} of ${filtered.length}` : `${filtered.length} matches`) : "No filters"}
-                  </span>
+                <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>
+                  {hasActiveFilters ? (q ? `${shown.length} of ${filtered.length}` : `${filtered.length} matches`) : "No filters"}
                 </span>
               }
-              toolbar={searchOpen && hasActiveFilters ? (
+              toolbar={hasActiveFilters ? (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, margin: "8px 12px", padding: "0 10px", height: 32, border: "1px solid var(--border-soft)", borderRadius: 8, background: "var(--surface-2)" }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim-solid)" strokeWidth="2" strokeLinecap="round">
                     <circle cx="11" cy="11" r="7" />
                     <path d="m20 20-3.5-3.5" />
                   </svg>
                   <input
-                    autoFocus
                     value={searchQ}
                     onChange={e => setSearchQ(e.target.value)}
-                    onKeyDown={e => { if (e.key === "Escape") { setSearchQ(""); setSearchOpen(false); } }}
+                    onKeyDown={e => { if (e.key === "Escape") setSearchQ(""); }}
                     placeholder="Search ticker or company"
                     aria-label="Search results by ticker or company"
                     style={{ flex: 1, minWidth: 0, height: "100%", border: 0, outline: "none", background: "transparent", color: "var(--text-hi)", fontSize: 13 }}
