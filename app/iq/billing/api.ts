@@ -51,6 +51,11 @@ export interface CheckoutPreview {
   total: number;
   taxLabel: string | null;
   taxPending: boolean;
+  /**
+   * Whether tax is calculated at all (backend STRIPE_AUTOMATIC_TAX). Only
+   * `true` shows tax lines and "+ tax" wording; false or absent = no tax.
+   */
+  taxEnabled?: boolean;
   promo: { code: string; description: string } | null;
   renewsAt: string;
   renewalAmount: number;
