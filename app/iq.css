@@ -6700,7 +6700,7 @@ table.tbl tr:hover td {
 /* Earnings detail mode — weekly picker (left) + stock details (right) */
 .ew-split {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   gap: 14px;
   align-items: start;
 }
@@ -6741,6 +6741,13 @@ table.tbl tr:hover td {
   font-size: .76rem;
   font-weight: 700;
   color: var(--text-hi);
+}
+
+/* The date ("Tue Dec 1") and the "At a glance" button must stay on one line —
+   in the 210px column they used to break onto two lines each. */
+.ew-week-h span,
+.ew-week-h button {
+  white-space: nowrap;
 }
 
 .ew-week-body {
@@ -8634,6 +8641,12 @@ table.tbl tr:hover td {
 }
 .scrim:has(+ .stock-side-drawer) {
   z-index: 100;
+}
+
+/* The IPOs screen opens the stock in a narrower drawer (~80% of the shared 1280px
+   width) so the IPO table stays visible beside it. */
+.stock-side-drawer.ipo-stock-drawer {
+  width: min(1024px, 96vw);
 }
 
 /* The same for the "View all" drawers opened from inside the stock screen
@@ -13384,11 +13397,22 @@ table.sd-ftab {
 }
 
 /* Technicals (Overview): the same three-panel card as Key statistics, with a
-   header rule under each title and the panels top-aligned (the splits list is
-   shorter than the other two). */
+   header rule under each title. The three panels are the same height (the
+   rating panel is the short one — its gauge is centred in the spare room
+   rather than leaving an empty box under it). */
 .sd-tc-grid {
   grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  align-items: start;
+  align-items: stretch;
+}
+
+.sd-tc-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.sd-tc-panel .sd-gauge {
+  flex: 1;
+  align-content: center;
 }
 
 .sd-tc-panel .sd-ks-head {
@@ -13897,7 +13921,9 @@ h6.sd-sec {
   font-size: .74rem;
   color: var(--text-hi);
   outline: none;
-  width: 200px;
+  width: 250px;
+  max-width: 100%;
+  box-sizing: border-box;
   font-family: var(--f-mono);
 }
 

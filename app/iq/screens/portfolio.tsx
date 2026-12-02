@@ -7,7 +7,7 @@ import { useApiList } from "../hooks/useApiList";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLiveQuotes } from "../live-quotes-context";
 import type { CompanyDoc, HoldingDoc, HoldingHistory, HoldingTransaction } from "../types";
-import { cls, arr, sign, DataState, VendorTag, fmtPrice } from "../utils";
+import { cls, arr, sign, DataState, fmtPrice } from "../utils";
 import { StockPanelLayout, StockListCard, StockRow } from "../stock-panel";
 import { TickerSearchField } from "../ticker-search-field";
 import { DatePicker, formatDisplayDate } from "../date-picker";
@@ -337,7 +337,6 @@ export function PortfolioScreen() {
                 <span className={cls(realizedTotal)}>{realizedTotal >= 0 ? "+" : "−"}{usd(Math.abs(realizedTotal))} realized</span>
               </>}
             </span>
-            <VendorTag v={["fmp", "polygon"]} />
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

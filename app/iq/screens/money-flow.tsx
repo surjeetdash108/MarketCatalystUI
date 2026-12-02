@@ -2951,15 +2951,15 @@ export function MoneyFlowScreen() {
                 rows: [
                   {
                     term: "Universe",
-                    desc: "S&P 500 and Nasdaq-100 constituents (FMP); a stock in both counts once.",
+                    desc: "S&P 500 and Nasdaq-100 constituents; a stock in both counts once.",
                   },
                   {
                     term: "Price · % move",
-                    desc: "FMP quote: last price and % change from the previous official close — the same quote the rest of the app shows.",
+                    desc: "Quote: last price and % change from the previous official close — the same quote the rest of the app shows.",
                   },
                   {
                     term: "Candles",
-                    desc: "5-minute bars, regular session 9:30–4:00 ET, grouped from 1-minute bars: Polygon’s prices with each minute’s volume topped up from FMP (Polygon leaves the opening auction out of the 9:30 bar; FMP drops volume in some minutes), FMP alone for the latest minutes Polygon has not published yet. They can trail the live price; the line above says how far. Before the open the board shows the last completed session.",
+                    desc: "5-minute bars, regular session 9:30–4:00 ET, grouped from 1-minute bars, with each minute’s volume topped up where one feed leaves it out, and the latest minutes filled from the faster feed. They can trail the live price; the line above says how far. Before the open the board shows the last completed session.",
                   },
                 ],
               },
@@ -3001,7 +3001,7 @@ export function MoneyFlowScreen() {
                 rows: [
                   {
                     term: "S&P · Nasdaq · Oil · Gold",
-                    desc: "S&P 500 (^GSPC), Nasdaq Composite (^IXIC), WTI crude and gold futures from the FMP tape: level and % change. A dash means the tape has no value yet.",
+                    desc: "S&P 500 (^GSPC), Nasdaq Composite (^IXIC), WTI crude and gold futures from the market tape: level and % change. A dash means the tape has no value yet.",
                   },
                   {
                     term: "Breadth bar",

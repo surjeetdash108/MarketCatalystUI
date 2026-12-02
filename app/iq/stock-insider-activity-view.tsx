@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { useApiList } from "./hooks/useApiList";
 import type { InsiderTxDoc } from "./types";
-import { DataState, NotAvailable, StockLogo, VendorTag, formatUsDate } from "./utils";
+import { DataState, NotAvailable, StockLogo, formatUsDate } from "./utils";
 
 type InsFilter = "All" | "Buys" | "Sells";
 type InsSort = "value" | "date";
@@ -179,7 +179,6 @@ export function StockInsiderActivityView({ symbol }: { symbol: string }) {
               Tracking Form 4 insider transactions, officer &amp; director filings, and net transaction momentum
             </div>
           </div>
-          <VendorTag v="sec" />
         </div>
 
         {/* 4 Summary Metric Cards */}

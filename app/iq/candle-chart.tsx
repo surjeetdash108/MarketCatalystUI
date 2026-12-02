@@ -23,7 +23,7 @@ import { createPortal } from "react-dom";
 import { mapEarningsToBars, type ChartEarnings } from "./chart-earnings";
 import type { KeyMoment } from "./key-moments";
 import { useBackendBars } from "./hooks/useBackendBars";
-import { DataState, useShowVendorTags, vendorText } from "./utils";
+import { DataState, vendorText } from "./utils";
 import { atr, boll, ema, etSessionDate, macd, rsi, sma, stoch, vwap, type Num } from "./indicators";
 import { chartPatterns, drawPatternOps, patternDrawOps } from "./chart-patterns";
 import type { PatternHit } from "./patterns";
@@ -1451,7 +1451,6 @@ function CandleChartInner({
   height, toolbarStart, toolbarEnd, smc,
 }: CandleChartProps) {
   const prefs = useChartPrefs();
-  const showVendor = useShowVendorTags();
   // Money Flow mode draws its own layers; the saved indicators stay untouched for the other charts.
   const inSmc = smc != null, smcVwap = smc?.layers.vwap ?? false;
   const studies = useMemo(() => (inSmc ? (smcVwap ? [SMC_VWAP] : []) : prefs.studies), [inSmc, smcVwap, prefs.studies]);
@@ -1977,7 +1976,7 @@ function CandleChartInner({
     const { km } = kmMarks[kmOpen.k];
     const sgn = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
     const dt = new Date(`${km.date}T12:00:00Z`);
-    const sources = [...new Set(km.articles.map(a => a.source).filter((s) => vendorText(s, showVendor)))];
+    const sources = [...new Set(km.articles.map(a => a.source).filter((s) => vendorText(s)))];
     const CARD_W = 300, CARD_H = 300;
     const left = Math.max(CARD_W / 2 + 4, Math.min(size.w - CARD_W / 2 - 4, kmOpen.x));
     const below = kmOpen.y + KM_R + 8;

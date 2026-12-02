@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { NotAvailable, VendorTag, useShowVendorTags } from "./utils";
+import { NotAvailable } from "./utils";
 import type { FinancialsDoc, AnnualFinancials, QuarterFinancials, EpsHistoryRow } from "./types";
 import { reportedQuarterEps, quarterEpsSurprisePct, reportedAnnualEps, estimatedAnnualEps, ADJUSTED_SURPRISE_LABEL } from "./types";
 import { pctChangeStr, epsSalesSeries, annualEpsSalesRows, quarterlyEpsSalesRows, forwardAnnualEstimates, salesDisplay, type AnnualRow } from "./eps-sales-data";
@@ -135,7 +135,6 @@ const chgCls = (s: string) => s.startsWith("+") ? " up" : s.startsWith("-") ? " 
  * per-quarter epsEstimate), and degrade to "—" for tickers not yet synced.
  */
 export function EpsSalesWidget({ financialsDoc }: { financialsDoc: FinancialsDoc | null }) {
-  const showVendor = useShowVendorTags();
   const [period, setPeriod] = useState<"Q" | "A">("Q");
   const series = epsSalesSeries(period, financialsDoc);
   const annualRows = annualEpsSalesRows(financialsDoc?.annual ?? [], financialsDoc?.epsHistory ?? []);
@@ -196,7 +195,7 @@ export function EpsSalesWidget({ financialsDoc }: { financialsDoc: FinancialsDoc
     return (
       <div className="card">
         <div className="card-h">
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><h3>EPS &amp; Sales</h3><VendorTag v={["fmp", "polygon"]} /></span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><h3>EPS &amp; Sales</h3></span>
         </div>
         <div className="card-b" style={{ paddingTop: 8 }}>
           <div style={{ fontSize: ".82rem", color: "var(--text-dim-solid)", padding: "10px 0", lineHeight: 1.55 }}>
@@ -213,7 +212,7 @@ export function EpsSalesWidget({ financialsDoc }: { financialsDoc: FinancialsDoc
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
         <div className="card">
           <div className="card-h">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><h3>EPS</h3><VendorTag v={["fmp", "polygon"]} /></span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><h3>EPS</h3></span>
             {seg}
           </div>
           <div className="card-b" style={{ paddingTop: 8 }}>
@@ -222,7 +221,7 @@ export function EpsSalesWidget({ financialsDoc }: { financialsDoc: FinancialsDoc
         </div>
         <div className="card">
           <div className="card-h">
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><h3>{sd.title}</h3><VendorTag v={["fmp", "polygon"]} /></span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><h3>{sd.title}</h3></span>
             {seg}
           </div>
           <div className="card-b" style={{ paddingTop: 8 }}>
@@ -287,7 +286,7 @@ export function EpsSalesWidget({ financialsDoc }: { financialsDoc: FinancialsDoc
             <div style={{ overflowX: "auto" }}>
               <table className="tbl">
                 <thead>
-                  <tr><th>Quarter</th><th className="num" title="GAAP diluted EPS">EPS (GAAP)</th><th className="num">%chg</th><th className="num" title={showVendor ? "FMP adjusted EPS — the basis of the estimate" : "Adjusted EPS — the basis of the estimate"}>Adj. EPS</th><th className="num">Est. (adj.)</th><th className="num" title={ADJUSTED_SURPRISE_LABEL}>Adj. vs est.</th><th className="num">Sales ({sd.inB ? "B" : "M"})</th><th className="num">%chg</th><th className="num">%surp</th></tr>
+                  <tr><th>Quarter</th><th className="num" title="GAAP diluted EPS">EPS (GAAP)</th><th className="num">%chg</th><th className="num" title="Adjusted EPS — the basis of the estimate">Adj. EPS</th><th className="num">Est. (adj.)</th><th className="num" title={ADJUSTED_SURPRISE_LABEL}>Adj. vs est.</th><th className="num">Sales ({sd.inB ? "B" : "M"})</th><th className="num">%chg</th><th className="num">%surp</th></tr>
                 </thead>
                 <tbody>
                   {/* Newest quarter first. */}
@@ -308,7 +307,7 @@ export function EpsSalesWidget({ financialsDoc }: { financialsDoc: FinancialsDoc
               </table>
             </div>
             <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", marginTop: 8 }}>
-              EPS is GAAP diluted; %chg is year-over-year on that basis. The surprise compares FMP&apos;s adjusted EPS with the estimate on the same basis ({ADJUSTED_SURPRISE_LABEL}).
+              EPS is GAAP diluted; %chg is year-over-year on that basis. The surprise compares adjusted EPS with the estimate on the same basis ({ADJUSTED_SURPRISE_LABEL}).
             </div>
           </div>
         )}

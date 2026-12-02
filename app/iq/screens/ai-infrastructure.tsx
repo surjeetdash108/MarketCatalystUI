@@ -6,7 +6,7 @@ import { StockScreenEmbed } from "../shell";
 import { useApiList } from "../hooks/useApiList";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLiveQuotes } from "../live-quotes-context";
-import { DataState, NotAvailable, VendorTag, StockLogo, hashStr, fmt, sign, cls } from "../utils";
+import { DataState, NotAvailable, StockLogo, hashStr, fmt, sign, cls } from "../utils";
 // import type { AiInfraTheme, AiInfraThemeDetail, AiInfraCompany, AiInfraCapBucket, CompanyDoc } from "../types";
 import type { AiInfraTheme, AiInfraThemeDetail, AiInfraCompany, AiInfraCapBucket } from "../types";
 
@@ -338,7 +338,6 @@ function ThemeDetail({
                     }}
                   />
                 </div>
-                <VendorTag v={["fmp", "polygon"]} />
               </div>
             </div>
 
@@ -505,7 +504,6 @@ function ThemeDetail({
                   </h3>
                 </div>
 
-                <VendorTag v={["fmp", "polygon"]} />
               </div>
             </div>
 
@@ -701,7 +699,6 @@ export function AiInfrastructureScreen() {
             }}
           />
         </div>
-        <VendorTag v={["fmp", "polygon"]} />
       </div>
 
       <div className="dash">

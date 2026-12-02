@@ -664,7 +664,7 @@ export function thesisTargets(t: string, dir: "Bull" | "Bear", hz: string, run: 
     parts.push({ w: 0.45, v, src: ["Next-FY EPS × forward P/E", `${P.nextFyEps.toFixed(2)} × ${P.fpe}×`, v] });
   }
   if (has(P.cons)) {
-    parts.push({ w: 0.35, v: P.cons, src: ["Analyst consensus PT", P.analysts ? `mean of ${P.analysts} analysts` : "FMP consensus", P.cons] });
+    parts.push({ w: 0.35, v: P.cons, src: ["Analyst consensus PT", P.analysts ? `mean of ${P.analysts} analysts` : "consensus", P.cons] });
   }
   if (has(P.res) && has(P.sup) && P.res > P.sup) {
     const v = P.res + (P.res - P.sup);

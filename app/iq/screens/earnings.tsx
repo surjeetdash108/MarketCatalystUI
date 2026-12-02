@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from "react";
 import { forwardAnnualEstimates } from "../eps-sales-data";
 import { useIQActions, ExpandBtn } from "../shell";
-import { cls, sign, EarnQ, StockLogo, NotAvailable, DataState, VendorTag, useShowVendorTags, useTickerLogo, LOGO_IMG_STYLE, formatUsDate } from "../utils";
+import { cls, sign, EarnQ, StockLogo, NotAvailable, DataState, useTickerLogo, LOGO_IMG_STYLE, formatUsDate } from "../utils";
 import { useNarrationVoice, applyNarrationVoice, pickNarrationVoice } from "../speech";
 import { StockScreenEmbed } from "../stock-panel";
 import { useApiList } from "../hooks/useApiList";
@@ -833,7 +833,6 @@ function CallDrawer({
               {hasTx
                 ? `Transcript${period ? ` · ${period}` : ""}${data?.date ? ` · ${String(data.date).slice(0, 10)}` : ""}`
                 : "Earnings-call transcript"}
-              <VendorTag v="fmp" />
             </div>
           </div>
           <button className="closebtn" onClick={onClose}>✕</button>
@@ -867,7 +866,6 @@ function CallDrawer({
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: ".88rem", color: "var(--text-hi)" }}>
                 <span>AI summary</span>
-                <VendorTag v="fmp" />
                 {/* {aiSummaryDoc?.source === "llm" && (
                   <span style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", fontWeight: 500 }}>
                     · synthesized via {aiSummaryDoc.model?.replace(/^groq:/, "") ?? "LLM"}
@@ -1027,7 +1025,7 @@ function CallDrawer({
                   )}
                 </div>
                 <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", marginTop: 4 }}>
-                  live · FMP transcript
+                  live transcript
                 </span>
               </div>
               <div style={{ fontSize: ".86rem", lineHeight: 1.7, color: "var(--text)" }}>
@@ -1207,7 +1205,6 @@ function GlanceQuarters({ ticker, colSpan }: { ticker: string; colSpan: number }
         <div className="ecal-exp">
           <div className="ecal-exp-h">
             Last {GLANCE_HISTORY_QUARTERS} reported quarters · {ticker}
-            <VendorTag v={["fmp", "polygon"]} />
           </div>
           {rows.length === 0 ? (
             <DataState loading={loading} label={`No reported quarters on file for ${ticker}.`} />
@@ -1396,7 +1393,6 @@ function compareGlance(a: EarnCalItem, b: EarnCalItem, k: GlanceSortKey, dir: 1 
 }
 
 function GlanceTable({ title, items, showDate, onSelect }: { title: string; items: EarnCalItem[]; showDate: boolean; onSelect: (s: string, date: string) => void }) {
-  const showVendor = useShowVendorTags();
   const [expanded, setExpanded] = useState(false);
   const [sortKey, setSortKey] = useState<GlanceSortKey | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -1466,7 +1462,7 @@ function GlanceTable({ title, items, showDate, onSelect }: { title: string; item
               {sortTh("salesSurp", "Sales Surp")}
               {sortTh("salesPct", "Sales %")}
               <th className="r" title="Today's pre-market move (04:00-09:30 ET), ~15 min delayed">Pre-market</th>
-              <th className="r" title={showVendor ? "After-hours move (16:00–20:00 ET): FMP's latest extended-hours trade vs the regular-session close." : "After-hours move (16:00–20:00 ET): latest extended-hours trade vs the regular-session close."}>Post-market</th>
+              <th className="r" title="After-hours move (16:00–20:00 ET): latest extended-hours trade vs the regular-session close.">Post-market</th>
               {sortTh("guidance", "Guidance")}
             </tr>
           </thead>
@@ -1986,7 +1982,6 @@ export function EarningsScreen() {
               <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>
               At a glance
             </button>
-            <VendorTag v={["fmp", "polygon"]} />
           </span>
         </div>
 
@@ -2038,7 +2033,7 @@ export function EarningsScreen() {
                     if (pick) { openStockDetail(pick, anchor); setTickerSearch(""); }
                   }
                 }}
-                placeholder="Search earnings…"
+                placeholder="Search stock…"
                 style={{ width: "100%", boxSizing: "border-box", background: "var(--surface-3)", border: "1px solid var(--border-soft)", borderRadius: 8, padding: "7px 10px", fontSize: ".8rem", color: "var(--text-hi)", outline: "none", fontFamily: "var(--f-mono)" }}
               />
             </div>
@@ -2112,7 +2107,7 @@ export function EarningsScreen() {
                     </button>
                     {/* <button
                       className="ew-actbtn ai"
-                      title="Analyst & earnings analysis (FMP)"
+                      title="Analyst & earnings analysis"
                       onClick={() => setAiModalSym(sel)}
                     >
                       <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19V5m0 14h16M8 15l3-4 3 3 4-6"/></svg>
@@ -2129,24 +2124,8 @@ export function EarningsScreen() {
               <div className="card">
                 <div className="card-h">
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <h3>Analysis <VendorTag v={["fmp", "polygon"]} /></h3>
+                    <h3>Analysis</h3>
                   </div>
-                  {consensusForSel?.consensus && (
-                    <span
-                      className="pill"
-                      style={{
-                        background: "var(--surface-3)",
-                        color: /buy|outperform|overweight/i.test(consensusForSel.consensus)
-                          ? "var(--up)"
-                          : /sell|underperform|underweight/i.test(consensusForSel.consensus)
-                          ? "var(--down)"
-                          : "var(--text-hi)",
-                        fontWeight: 700,
-                      }}
-                    >
-                      {consensusForSel.consensus}
-                    </span>
-                  )}
                 </div>
                 <div className="card-b" style={{ maxHeight: 220, overflowY: "auto" }}>
                   {(() => {
@@ -2213,9 +2192,6 @@ export function EarningsScreen() {
                             <span className={cls(annMatch.reactionPct)}>{sign(annMatch.reactionPct)}</span>
                           </Row>
                         )}
-                        <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", marginTop: 8, lineHeight: 1.4 }}>
-                          Compiled from live analyst &amp; earnings data (FMP) — not an AI/LLM narrative.
-                        </div>
                       </div>
                     );
                   })()}
@@ -2271,7 +2247,7 @@ export function EarningsScreen() {
               padding: "14px 16px", borderBottom: "1px solid var(--border-soft)",
             }}>
               <span style={{ fontWeight: 700, fontSize: ".95rem", color: "var(--text-hi)", flex: 1, display: "inline-flex", alignItems: "center", gap: 8 }}>
-                Analysis · {aiModalSym} <VendorTag v={["fmp", "polygon"]} />
+                Analysis · {aiModalSym}
               </span>
               <button className="closebtn" onClick={() => setAiModalSym(null)}>✕</button>
             </div>
@@ -2339,9 +2315,6 @@ export function EarningsScreen() {
                         <span className={cls(annMatch.reactionPct)}>{sign(annMatch.reactionPct)}</span>
                       </Row>
                     )}
-                    <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", marginTop: 12, lineHeight: 1.5 }}>
-                      Compiled from live analyst &amp; earnings data (FMP) — not an AI/LLM narrative.
-                    </div>
                   </div>
                 );
               })()}

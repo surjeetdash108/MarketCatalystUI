@@ -47,7 +47,7 @@ const navItemsByGroup = Object.fromEntries(
 ) as Record<NavGroup, { label: string; slug: string; group: string; icon: string; badge: string | null }[]>;
 
 import { type PulseItem, isLeveragedProduct } from "./data";
-import { fmt, sign, cls, arr, SemiGauge, DataState, NotAvailable, VendorTag, titleCaseLabel, StockLogo, CandleChart, ChartSelect, TF_OPTIONS, CHART_TYPE_OPTIONS } from "./utils";
+import { fmt, sign, cls, arr, SemiGauge, DataState, NotAvailable, titleCaseLabel, StockLogo, CandleChart, ChartSelect, TF_OPTIONS, CHART_TYPE_OPTIONS } from "./utils";
 import { useBackendBars } from "./hooks/useBackendBars";
 import { NotificationBell } from "./notification-bell";
 import { useTickerSearch } from "./hooks/useTickerSearch";
@@ -840,7 +840,6 @@ function IndexDrawerInner({ x, sectorsLive, loading, phase, onClose, onOpenStock
                     <span style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text-hi)", fontFamily: "var(--f-display)" }}>
                       {chartTitle}
                     </span>
-                    <VendorTag v={["fmp", "polygon"]} />
                   </div>
                   <div style={{ fontSize: ".72rem", color: "var(--text-dim-solid)", marginTop: 1 }}>
                     {chartSubtitle} · Price Chart
@@ -1747,7 +1746,7 @@ export function IQShell({ children }: { children: React.ReactNode }) {
                   <div className="cmd-dropdown">
                     {displayMatches.length > 0 && (
                       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, padding: "6px 12px 2px", fontSize: ".6rem", color: "var(--text-dim-solid)", textTransform: "uppercase", letterSpacing: ".04em" }}>
-                        Tickers <VendorTag v={["fmp", "polygon"]} />
+                        Tickers
                       </div>
                     )}
                     {displayMatches.map(m => (

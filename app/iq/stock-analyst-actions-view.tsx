@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { DataState, VendorTag, formatUsDate } from "./utils";
+import { DataState, formatUsDate } from "./utils";
 import { useApiList } from "./hooks/useApiList";
 import { apiGet } from "./backend";
 import { useWatchlistsContext } from "./hooks/useWatchlists";
@@ -181,7 +181,6 @@ export function StockAnalystActionsView({
     <div className="card" style={{ width: "100%" }}>
       <div className="card-h" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <h3>Analyst Actions<span className="sd-unit">{visible.length} {visible.length === 1 ? "call" : "calls"}{showOlder ? "" : ` · last ${RECENT_MONTHS} months`}</span></h3>
-        <VendorTag v="fmp" />
         {olderCount > 0 && (
           <button type="button" className="pill" onClick={() => { setOlderFor(showOlder ? null : sym); setPage(0); }} style={{ marginLeft: "auto" }}>
             {showOlder ? `Hide older` : `Show older (${olderCount})`}

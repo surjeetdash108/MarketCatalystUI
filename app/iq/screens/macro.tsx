@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { StockLogo, DataState, NotAvailable, VendorTag, useShowVendorTags, vendorText } from "../utils";
+import { StockLogo, DataState, NotAvailable, vendorText } from "../utils";
 import { useApiList } from "../hooks/useApiList";
 import { useApiResource } from "../hooks/useApiResource";
 import { useTapeStream } from "../hooks/useTapeStream";
-import { tapeItemsToIndexDocs, TAPE_SOURCE_NAME } from "../live-market-indices";
+import { tapeItemsToIndexDocs } from "../live-market-indices";
 import type { MacroEventDoc, DividendHistoryDoc, CompanyDoc } from "../types";
 import type { MarketStatusPayload } from "../types/market-status";
 import { fmtMonthDay, isoDay, addDays, mondayOf, fmtDate, etTodayIso } from "../calendar-range";
@@ -166,7 +166,6 @@ function DividendDrawer({ stock, onClose, showStock = false }: { stock: DivStock
               <div style={{ fontWeight: 700, fontSize: "1rem", color: "var(--text-hi)", fontFamily: "var(--f-display)" }}>
                 {showStock ? stock.sym : `${stock.sym} · Dividend History`}
               </div>
-              <VendorTag v={["fmp", "polygon"]} />
             </div>
             <div style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>{stock.name}</div>
           </div>
@@ -242,7 +241,6 @@ function DividendDrawer({ stock, onClose, showStock = false }: { stock: DivStock
 
 // ── Main screen ──────────────────────────────────────────────────────────────
 export function MacroScreen() {
-  const showVendor = useShowVendorTags();
   const { data: macroLive, loading: macroLoading } = useApiList<MacroEventDoc>("/market-data/macro-events");
 
   const { data: companies, loading: companiesLoading } = useApiList<CompanyDoc>("/market-data/companies");
@@ -351,7 +349,7 @@ export function MacroScreen() {
         <div ref={leftColRef} className="col-4" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="card">
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market holidays</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market holidays</h3></div>
               <button className="link" onClick={() => setHolidaysAllOpen(true)}>Show all →</button>
             </div>
             <div className="card-b" style={{ padding: "6px 13px 10px" }}>
@@ -378,9 +376,9 @@ export function MacroScreen() {
           </div>
           <div className="card vix" style={{ flex: 1 }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>VIX</h3>{liveVix?.source && <VendorTag v={liveVix.source} />}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>VIX</h3></div>
               <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".62rem" }}>
-                {showVendor && liveVix?.source ? `live · ${TAPE_SOURCE_NAME[liveVix.source]}` : "live"}
+                live
               </span>
             </div>
             <div className="card-b">
@@ -406,7 +404,7 @@ export function MacroScreen() {
               instead of growing and elongating the VIX column. */}
           <div className="card" style={{ height: leftColH ?? 460, display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Economic calendar</h3><VendorTag v="fmp" /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Economic calendar</h3></div>
               <span className="pill" style={{ background: "var(--surface-3)", color: "var(--text-dim-solid)" }}>
                 {ecoWeekCount} this week
               </span>
@@ -455,7 +453,7 @@ export function MacroScreen() {
           <div className="card-h">
             {/* Search sits LEFT next to the title — filters this table by ticker. */}
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>VIX-sensitive stocks</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>VIX-sensitive stocks</h3></div>
               <input
                 value={vixQuery}
                 onChange={e => setVixQuery(e.target.value.toUpperCase())}
@@ -601,7 +599,6 @@ export function MacroScreen() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     <div style={{ fontSize: "1rem", fontWeight: 700, color: "var(--text-hi)", fontFamily: "var(--f-display)", lineHeight: 1.3 }}>{d.name}</div>
-                    <VendorTag v="fmp" />
                   </div>
                   <div style={{ fontSize: ".74rem", color: "var(--text-dim-solid)", marginTop: 3 }}>{dateFull}{d.country ? ` · ${d.country}` : ""}</div>
                 </div>
@@ -635,7 +632,7 @@ export function MacroScreen() {
                   </div>
                 )}
                 <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border-soft)", fontSize: ".68rem", color: "var(--text-dim-solid)", fontFamily: "var(--f-mono)" }}>
-                  {d.seriesId}{vendorText(d.source, showVendor) && <> · source: {d.source}</>}
+                  {d.seriesId}{vendorText(d.source) && <> · source: {d.source}</>}
                 </div>
               </div>
             </div>

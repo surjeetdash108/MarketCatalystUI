@@ -3,7 +3,7 @@
 import { Fragment, useState, useMemo, type ReactNode } from "react";
 import { useApiResource } from "./hooks/useApiResource";
 import { useIQActions } from "./shell";
-import { StockLogo, VendorTag, DataState, NotAvailable } from "./utils";
+import { StockLogo, DataState, NotAvailable } from "./utils";
 
 export interface EtfHoldingItem {
   asset: string;
@@ -351,7 +351,6 @@ export function EtfHoldingsView({ symbol }: EtfHoldingsViewProps) {
             <h3 style={{ margin: 0, fontSize: ".95rem", fontWeight: 700, color: "var(--text-hi)" }}>
               Top 10 Holdings
             </h3>
-            <VendorTag v="fmp" />
           </div>
 {/* 
           {data.holdingsCount > 10 && (
