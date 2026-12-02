@@ -980,19 +980,6 @@ export function InsiderScreen() {
               {f13Coverage.length > 1 && ` · ${f13Coverage[0].count.toLocaleString()} of ${f13Coverage.reduce((n, c) => n + c.count, 0).toLocaleString()} stocks updated, rest on ${f13Coverage[1].label}`}
             </a>
           )}
-          <span
-            style={{
-              fontFamily: "var(--f-body)",
-              fontSize: 11,
-              fontWeight: 700,
-              padding: "2px 6px",
-              borderRadius: 4,
-              background: "var(--warn-dim, rgba(245,181,68,.12))",
-              color: "var(--warn)",
-            }}
-          >
-            SEC EDGAR
-          </span>
         </div>
       </div>
 

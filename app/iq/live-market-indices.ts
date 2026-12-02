@@ -75,13 +75,6 @@ export interface IndexDoc {
   source?: TapeSource;
 }
 
-/** Display names for the tape's vendor, e.g. the "live · Polygon" pill. */
-export const TAPE_SOURCE_NAME: Record<TapeSource, string> = {
-  fmp: "FMP",
-  polygon: "Polygon",
-  fred: "FRED",
-};
-
 /**
  * Maps the backend tape's items onto IndexDoc — items without a price are
  * dropped rather than coerced to 0, so mergePulse's own mock-fallback covers

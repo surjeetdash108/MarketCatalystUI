@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { sign, cls, arr, fmt, StockLogo, DataState, NotAvailable, VendorTag, useShowVendorTags, withoutVendorNames } from "../utils";
+import { sign, cls, arr, fmt, StockLogo, DataState, NotAvailable, withoutVendorNames } from "../utils";
 import { useApiResource } from "../hooks/useApiResource";
 import { useApiList } from "../hooks/useApiList";
 import { OptionsChainDoc, OPTIONS_UNIVERSE } from "../types";
@@ -31,7 +31,6 @@ function buildChainRows(chain: OptionsChainDoc, expiry: string): ChainRow[] {
 }
 
 export function OptionsScreen() {
-  const showVendor = useShowVendorTags();
   const { data: companies, loading: companiesLoading } = useApiList<CompanyDoc>("/market-data/companies");
   const stockList = useMemo(
     () => [...companies]
@@ -83,7 +82,6 @@ export function OptionsScreen() {
               onChange={e => setQuery(e.target.value)}
               autoComplete="off"
             />
-            <VendorTag v="polygon" />
           </div>
           <div className="opt-list">
             {filtered.map(o => (
@@ -140,7 +138,6 @@ export function OptionsScreen() {
                 >
                   some data simulated
                 </span>
-                <span style={{ marginLeft: "auto" }}><VendorTag v="polygon" /></span>
               </div>
 
               {/* Expiry tabs */}
@@ -162,7 +159,6 @@ export function OptionsScreen() {
               <div className="opt-chain-wrap">
                 <span className="opt-cap opt-cap-c">▲ CALLS</span>
                 <span className="opt-cap opt-cap-p">PUTS ▼</span>
-                <span style={{ position: "absolute", top: 6, right: 8 }}><VendorTag v="polygon" /></span>
                 <div className="opt-chain-scroll">
                   <table className="opt-chain">
                     <thead>
@@ -206,7 +202,7 @@ export function OptionsScreen() {
               </div>
 
               <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", marginTop: 10 }}>
-                {withoutVendorNames(liveChain?.note ?? "Bid/ask, IV and open interest need a live quotes/greeks feed — not on the current plan. Last price and volume are real (Polygon, delayed) where synced.", showVendor)}
+                {withoutVendorNames(liveChain?.note ?? "Bid/ask, IV and open interest need a live quotes/greeks feed — not on the current plan. Last price and volume are real (delayed) where synced.")}
               </div>
             </>
           )}

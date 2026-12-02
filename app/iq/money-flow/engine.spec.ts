@@ -764,7 +764,8 @@ describe("Money Flow glossary matches the page (Nov 3 test)", () => {
   it("relative volume and candles describe the full session (opening auction included)", () => {
     const rv = g.slice(g.indexOf('term: "Relative volume"'), g.indexOf('title: "Confidence'));
     assert.match(rv, /opening auction/);
-    assert.match(g.slice(g.indexOf('term: "Candles"'), g.indexOf('title: "Sector Money Flow"')), /Polygon’s prices/);
+    assert.match(g.slice(g.indexOf('term: "Candles"'), g.indexOf('title: "Sector Money Flow"')), /volume topped up/);
+    assert.doesNotMatch(g, /Polygon|FMP/);
   });
   it("chart labels: merged by price, off-scale levels pinned with ▲ / ▼, ✕ for a swept level", () => {
     assert.match(g, /one label per price/);

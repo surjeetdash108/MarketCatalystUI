@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { fmtDate, etTodayIso } from "../calendar-range";
 import { useBackendBars } from "../hooks/useBackendBars";
 import type { OHLCBar } from "../utils";
-import { DataState, VendorTag } from "../utils";
+import { DataState } from "../utils";
 import { surprisePct as calcSurprisePct, formatEpsSurprise } from "../types";
 import type { FinancialsDoc } from "../types";
 
@@ -371,11 +371,9 @@ export function EarningsPlaybook({ sym, reports }: { sym: string; reports: Playb
     <div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 10 }}>
         <span style={{ fontSize: ".62rem", color: "var(--text-dim-solid)" }}>Price reaction</span>
-        <VendorTag v={["fmp", "polygon"]} />
         {hasBeatMiss && (
           <>
             <span style={{ fontSize: ".62rem", color: "var(--text-dim-solid)", marginLeft: 6 }}>Beat / miss</span>
-            <VendorTag v="fmp" />
           </>
         )}
       </div>
@@ -488,11 +486,9 @@ export function EarningsPlaybook({ sym, reports }: { sym: string; reports: Playb
  * per-report table — as in the stock-detail reference. The Earnings Hub keeps
  * the single combined `EarningsPlaybook` above.
  */
-export function EarningsPlaybookCards({ sym, reports, onViewAll }: {
+export function EarningsPlaybookCards({ sym, reports }: {
   sym: string;
   reports: PlaybookReport[];
-  /** Opens the full earnings history; adds a "View all →" link when given. */
-  onViewAll?: () => void;
 }) {
   const { bars, loading } = useBackendBars(sym, "5Y");
   const model = useMemo(() => buildModel(reports, bars), [reports, bars]);
@@ -500,7 +496,6 @@ export function EarningsPlaybookCards({ sym, reports, onViewAll }: {
   const head = (
     <div className="card-h">
       <h3>Earnings playbook<span className="sd-unit">how {sym} trades when it reports</span></h3>
-      <VendorTag v={["fmp", "polygon"]} />
     </div>
   );
   if (!model) {
@@ -555,10 +550,6 @@ export function EarningsPlaybookCards({ sym, reports, onViewAll }: {
     <div className="card sd-card">
       <div className="card-h">
         <h3>Reaction history</h3>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <VendorTag v={hasBeatMiss ? ["polygon", "fmp"] : "polygon"} />
-          {onViewAll && <span className="link" onClick={onViewAll}>View all →</span>}
-        </div>
       </div>
       <div style={{ overflowX: "auto" }}>
         <table className="sd-ftab">

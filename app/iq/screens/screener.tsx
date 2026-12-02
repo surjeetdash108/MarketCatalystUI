@@ -7,7 +7,7 @@ import { useApiResource } from "../hooks/useApiResource";
 import type { AnalystConsensusDoc, CompanyDoc, InsiderTxDoc } from "../types";
 import { etTodayIso } from "../calendar-range";
 import { StockPanelLayout, StockListCard, StockRow } from "../stock-panel";
-import { VendorTag, titleCaseLabel, fmtPrice } from "../utils";
+import { titleCaseLabel, fmtPrice } from "../utils";
 import { sectorFilterOptions, matchesSector } from "../sector-filter";
 import { isCommonEquity } from "../universe.util";
 import { useSavedScreens, SAVED_SCREEN_LIMIT, type ScreenFilters } from "../hooks/useSavedScreens";
@@ -121,59 +121,6 @@ export function ScreenerScreen() {
    * user has asked for anything, so the default is now a clean slate. The stale
    * key is simply ignored; nothing needs clearing.
    */
-
-  /* ── Export the SELECTED stock's data as a PDF (browser print → Save as PDF) ── */
-  function exportPdf() {
-    if (!selStock) { alert("Select a stock in the results first."); return; }
-    const s = selStock;
-    const c = selLive; // richer live company doc (price + technicals)
-    const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] as string));
-    const money = (v: number | null | undefined) => (v == null ? "—" : `$${v.toFixed(2)}`);
-    const pct = (v: number | null | undefined, d = 1) => (v == null ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(d)}%`);
-    const nOr = (v: number | null | undefined, suffix = "", d = 1) => (v == null || v === 0 ? "—" : `${v.toFixed(d)}${suffix}`);
-    const price = c?.price ?? byTicker.get(s.ticker)?.price ?? null;
-    const rows: [string, string][] = [
-      ["Price", money(price)],
-      ["Day change", pct(c?.pctChange)],
-      ["Market cap", s.marketCap ? `$${s.marketCap.toFixed(1)}B` : "—"],
-      ["P/E ratio", nOr(s.peRatio, "", 1)],
-      ["RS rating", s.relativeStrength ? `${s.relativeStrength}/99` : "—"],
-      ["Tech rating", s.techRating || "—"],
-      ["Sales growth (YoY)", nOr(s.salesGrowth, "%")],
-      ["EPS growth (YoY)", nOr(s.epsGrowth, "%")],
-      ["Gross margin", nOr(s.grossMargin, "%")],
-      ["Rel. volume", nOr(s.rvolRatio, "×")],
-      ["Beta", nOr(c?.beta ?? null, "", 2)],
-      ["Dividend yield", c?.dividendYield != null ? `${c.dividendYield.toFixed(2)}%` : "—"],
-      ["52-week high", money(c?.high52 ?? null)],
-      ["52-week low", money(c?.low52 ?? null)],
-      ["SMA 50", money(c?.sma50 ?? null)],
-      ["SMA 200", money(c?.sma200 ?? null)],
-      ["RSI (14)", nOr(c?.rsi14 ?? null, "", 1)],
-    ];
-    const metricsHtml = rows.map(([k, v]) => `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(s.ticker)} — MarketCatalyst</title>
-      <style>
-        *{box-sizing:border-box} body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111;margin:26px;font-size:12px}
-        h1{font-size:20px;margin:0} .name{color:#333;font-size:13px;margin:1px 0 2px} .sub{color:#666;font-size:11px;margin-bottom:16px}
-        table{border-collapse:collapse;width:100%;max-width:520px} td{padding:6px 8px;border-bottom:1px solid #E4E9E6}
-        td.k{color:#555} td.v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-        .desc{margin-top:16px;max-width:640px;font-size:11.5px;line-height:1.55;color:#333}
-        .foot{margin-top:20px;font-size:9.5px;color:#999}
-        @page{margin:16mm} @media print{body{margin:0}}
-      </style></head>
-      <body onload="window.print()">
-        <h1>${esc(s.ticker)}</h1>
-        <div class="name">${esc(s.name)}</div>
-        <div class="sub">${esc(s.sector)} · generated ${new Date().toLocaleString("en-US", { timeZone: "America/New_York" })} ET</div>
-        <table><tbody>${metricsHtml}</tbody></table>
-        ${c?.description ? `<div class="desc">${esc(c.description)}</div>` : ""}
-        <div class="foot">MarketCatalyst — informational only, not investment advice.</div>
-      </body></html>`;
-    const w = window.open("", "_blank");
-    if (!w) { alert("Please allow pop-ups for this site to export the PDF."); return; }
-    w.document.open(); w.document.write(html); w.document.close();
-  }
 
   /* ── More dropdown ── */
   const [ddOpen, setDdOpen] = useState(false);
@@ -337,22 +284,7 @@ export function ScreenerScreen() {
 
   return (
     <>
-      <div className="page-head">
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: ".78rem", color: "var(--text-dim-solid)" }}>
-          {hasActiveFilters ? `${filtered.length} match${filtered.length !== 1 ? "es" : ""}` : "Select a filter to begin"}
-          <VendorTag v={["fmp", "polygon"]} />
-        </span>
-        <button className="btn cta" onClick={exportPdf} disabled={!selStock}
-          title={selStock ? `Export ${selStock.ticker} data as PDF` : "Select a stock first"}
-          style={{ opacity: selStock ? 1 : 0.5 }}>
-          <svg viewBox="0 0 24 24" fill="none" style={{ width: 14, height: 14 }}>
-            <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Export PDF{selStock ? ` · ${selStock.ticker}` : ""}
-        </button>
-      </div>
-
-      <div style={{ padding: "0 18px 18px" }}>
+      <div style={{ padding: "18px 18px 18px" }}>
 
         {/* ── Filter card ── */}
         {/* .card is its own stacking context (entrance-animation transform), so the open
@@ -363,6 +295,9 @@ export function ScreenerScreen() {
             <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
               <span aria-hidden style={{ display: "inline-block", transition: "transform .2s", transform: filtersOpen ? "rotate(90deg)" : "none", fontSize: ".72rem", color: "var(--text-dim-solid)" }}>▸</span>
               Filters
+              <span style={{ fontSize: ".78rem", fontWeight: 400, color: "var(--text-dim-solid)" }}>
+                · {hasActiveFilters ? `${filtered.length} match${filtered.length !== 1 ? "es" : ""}` : "Select a filter to begin"}
+              </span>
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }} onClick={e => e.stopPropagation()}>
               {saved.signedIn && (<>

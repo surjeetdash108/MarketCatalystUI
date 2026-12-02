@@ -3,7 +3,7 @@
 import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { sign, fmt, StockLogo, NotAvailable, DataState, VendorTag } from "../utils";
+import { sign, fmt, StockLogo, NotAvailable, DataState } from "../utils";
 import { tilePctLabel } from "../heatmap-label";
 import { heatTile, heatGradient, framePct, dayMovePct, liveCapBillions, asOfLabel, floorWeights, clampOutlierCaps, sectorHeaderPlan, squarify, packStocks, tileFontRem, MORE_KEY, type HeaderPlan, type HmFrame, type LRect } from "../heatmap-design";
 import { useApiList } from "../hooks/useApiList";
@@ -433,7 +433,6 @@ function HeatmapInner() {
       <div className="hm2-head">
         <p className="hm2-sub">{subtitle}</p>
         <div style={{ display: "flex", alignItems: "center", minHeight: 35 }}>
-          <VendorTag v={["fmp", "polygon"]} />
         </div>
       </div>
 

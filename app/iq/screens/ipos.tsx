@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { cls, sign, StockLogo, DataState, VendorTag, useShowVendorTags, titleCaseLabel} from "../utils";
+import { cls, sign, StockLogo, DataState, titleCaseLabel} from "../utils";
 
 // Same embedded stock detail the Movers drawer uses.
 const StockScreenEmbed = dynamic<{ initialSym?: string }>(
@@ -17,7 +17,7 @@ import type { IpoEventDoc, IpoPipelineDoc, CompanyDoc } from "../types";
 import { sectorFilterOptions, matchesSector } from "../sector-filter";
 import { etTodayIso, fmtMonthDay } from "../calendar-range";
 
-const IPO_PAGE_SIZE = 20;
+const IPO_PAGE_SIZE = 10;
 
 function formatIpoPrice(low: number | null, high: number | null): string {
   if (low == null && high == null) return "—";
@@ -85,7 +85,6 @@ const ipoStatusLabel = (s: string): string =>
   IPO_STATUS_LABEL[s] ?? s.replace(/_/g, " ");
 
 export function IPOsScreen() {
-  const showVendor = useShowVendorTags();
   const [selectedSym, setSelectedSym] = useState<string | null>(null);
   const [sector, setSector] = useState("All");
   const [query, setQuery] = useState("");
@@ -280,18 +279,9 @@ export function IPOsScreen() {
   const best    = perf.length > 0 ? perf.reduce((a, b) => (b.cur - b.offer) / b.offer > (a.cur - a.offer) / a.offer ? b : a) : null;
   const bestRet = best ? ((best.cur - best.offer) / best.offer * 100).toFixed(0) : "—";
 
-  return (
-    <>
-      <div className="page-head">
-        <div className="tabs ipo-tabs">
-          <button className={`tab${tab === "recent" ? " on" : ""}`} onClick={() => setTab("recent")}>Recent IPO performance</button>
-          <button className={`tab${tab === "pipeline" ? " on" : ""}`} onClick={() => setTab("pipeline")}>Upcoming pipeline</button>
-          <button className={`tab${tab === "calendar" ? " on" : ""}`} onClick={() => setTab("calendar")}>Live IPO Calendar</button>
-        </div>
-      </div>
-
-      {/* ── Sector filter — shared across all tabs (matches the listed ticker's
-          sector; the pre-IPO pipeline has no ticker, so it isn't sector-filtered). ── */}
+  /* Sector + search filter — shared across all tabs (matches the listed ticker's
+     sector; the pre-IPO pipeline has no ticker, so it isn't sector-filtered). */
+  const filterBar = (
       <div className="fbar" style={{ marginBottom: 10, gap: 10 }}>
         <span style={{
           fontSize: ".78rem",
@@ -338,26 +328,25 @@ export function IPOsScreen() {
             textAlign: "left",
           }}
         />
-
-        <div className="spacer" />
-
-        <span style={{
-          fontSize: ".72rem",
-          color: "var(--text-dim-solid)",
-          alignSelf: "center"
-        }}>
-          {tab === "recent"
-            ? `${filtered.length} of ${liveRows.length} match`
-            : tab === "calendar"
-              ? `${filteredCalendar.length} of ${liveIposSorted.length} match`
-              : `${pipelineSorted.length} filings`}
-        </span>
       </div>
+  );
+
+  return (
+    <>
+      <div className="page-head">
+        <div className="tabs ipo-tabs">
+          <button className={`tab${tab === "recent" ? " on" : ""}`} onClick={() => setTab("recent")}>Recent IPO performance</button>
+          <button className={`tab${tab === "pipeline" ? " on" : ""}`} onClick={() => setTab("pipeline")}>Upcoming pipeline</button>
+          <button className={`tab${tab === "calendar" ? " on" : ""}`} onClick={() => setTab("calendar")}>Live IPO Calendar</button>
+        </div>
+      </div>
+
+      {tab !== "recent" && filterBar}
 
       {tab === "recent" && (<>
       {/* Stats strip */}
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginBottom: 6 }}>
-        <span style={{ fontSize: ".68rem", color: "var(--text-dim-solid)" }}>Aftermarket performance</span><VendorTag v={["fmp", "polygon"]} />
+        <span style={{ fontSize: ".68rem", color: "var(--text-dim-solid)" }}>Aftermarket performance</span>
       </div>
       <div className="dash" style={{ marginBottom: 14 }}>
         <div className="col-4">
@@ -396,10 +385,11 @@ export function IPOsScreen() {
       </div>
 
 
+      {filterBar}
+
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="card-h">
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Recent IPO performance</h3><VendorTag v={["fmp", "polygon"]} /></div>
-          <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>click any row to open stock detail</span>
+          <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)", marginLeft: "auto" }}>click any row to open stock detail</span>
         </div>
         <div className="tbl-wrap">
           <table className="tbl">
@@ -463,8 +453,7 @@ export function IPOsScreen() {
       {tab === "pipeline" && (
       <div className="card">
         <div className="card-h">
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Upcoming pipeline</h3><VendorTag v="sec" /></div>
-          <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>SEC-EDGAR registration filings (S-1 / 424B)</span>
+          <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)", marginLeft: "auto" }}>SEC-EDGAR registration filings (S-1 / 424B)</span>
         </div>
         <div className="tbl-wrap">
           <table className="tbl">
@@ -507,9 +496,6 @@ export function IPOsScreen() {
           </table>
         </div>
         {renderPager(pipelineSorted.length)}
-        <p style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", padding: "8px 12px 0" }}>
-          Raw registration pipeline from EDGAR — includes shells, SPACs and amendments, not a curated IPO list.
-        </p>
       </div>
       )}
 
@@ -524,8 +510,7 @@ export function IPOsScreen() {
       {tab === "calendar" && filteredCalendar.length > 0 && (
         <div className="card" style={{ marginTop: 14 }}>
           <div className="card-h">
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Live IPO Calendar</h3><VendorTag v={["fmp", "polygon"]} /></div>
-            <span className="pill ai" style={{ fontSize: ".68rem" }}>{showVendor ? "live · FMP" : "live"}</span>
+            <span className="pill ai" style={{ fontSize: ".68rem", marginLeft: "auto" }}>live</span>
           </div>
           <div className="tbl-wrap">
             <table className="tbl">
@@ -593,7 +578,7 @@ export function IPOsScreen() {
       )}
 
       <p style={{ fontSize: ".72rem", color: "var(--text-dim-solid)", marginTop: 10 }}>
-        Returns measured from IPO offer price. Source (production): SEC EDGAR + Polygon.io. Informational only — not investment advice.
+        Returns measured from IPO offer price. Source (production): SEC EDGAR. Informational only — not investment advice.
       </p>
 
       {/* Slide-in stock detail (same as Movers). Empty string = clicked a row
@@ -601,7 +586,7 @@ export function IPOsScreen() {
       {selectedSym !== null && (
         <>
           <div className="scrim" onClick={() => setSelectedSym(null)} />
-          <div className="stock-side-drawer">
+          <div className="stock-side-drawer ipo-stock-drawer">
             <div className="drawer-h" style={{ paddingTop: 14, paddingBottom: 14 }}>
               {selectedSym && <StockLogo sym={selectedSym} size={32} />}
               <div style={{ flex: 1 }}>

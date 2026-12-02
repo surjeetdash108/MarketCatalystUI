@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { StockScreenEmbed } from "../shell";
-import { StockLogo, VendorTag, DataState, cls, sign, arr, fmtPrice } from "../utils";
+import { StockLogo, DataState, cls, sign, arr, fmtPrice } from "../utils";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLiveQuotes } from "../live-quotes-context";
 
@@ -503,7 +503,6 @@ export function EtfMarketFunds() {
                       Click any fund to view live chart, technical indicators, and details
                     </div>
                   </div>
-                  <VendorTag v={["fmp", "polygon"]} />
                 </div>
 
                 <div style={{ padding: 10 }}>
@@ -742,7 +741,6 @@ export function EtfMarketFunds() {
                           {currentSection?.label} ({totalFunds > 0 ? `${startIdx + 1}–${endIdx} of ${totalFunds}` : "0"})
                         </h3>
                       </div>
-                      <VendorTag v={["fmp", "polygon"]} />
                     </div>
                   </div>
 

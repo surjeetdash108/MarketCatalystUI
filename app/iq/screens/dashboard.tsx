@@ -8,7 +8,7 @@ import { useIQActions, ExpandBtn } from "../shell";
 import { type Mover, type SectorRow, type Earning, type FolioItem, type WatchItem, maPostureLabel, isLeveragedProduct } from "../data";
 import { FearGreedPanel } from "../fear-greed-gauge";
 import { fgPastFromDoc, fgPastReadings } from "../fear-greed";
-import { fmt, sign, cls, arr, Spark, StockLogo, heatCol, DataState, NotAvailable, VendorTag, useShowVendorTags, vendorText, cleanCatalystText } from "../utils";
+import { fmt, sign, cls, arr, Spark, StockLogo, heatCol, DataState, NotAvailable, vendorText, cleanCatalystText } from "../utils";
 import { fmtDate, etTodayIso } from "../calendar-range";
 import { useApiList } from "../hooks/useApiList";
 import { featureDecision, useEntitlements } from "../hooks/useEntitlements";
@@ -235,7 +235,6 @@ function DashPopContent({
   /** Live price/change shown on the Most Searched tile, so the popup matches it. */
   searchedQuote?: { price: number | null; pctChange: number | null };
 }) {
-  const showVendor = useShowVendorTags();
   // Latest headline: bulk news first (instant), else the on-demand fetch result
   // (which covers ANY ticker), else still loading.
   const bulkNews = news
@@ -315,7 +314,7 @@ function DashPopContent({
         {catalyst?.catalyst
           ? <><b style={{ color: "var(--text-hi)" }}>{isAi ? <>Market<span style={{ color: "var(--brand)" }}>Catalyst</span>:</> : "News catalyst:"}</b> {cleanCatalystText(catalyst.catalyst)}</>
           : latestNews
-          ? <><b style={{ color: "var(--text-hi)" }}>Latest:</b> {latestNews.headline}{vendorText(latestNews.source, showVendor) ? <span style={{ color: "var(--text-dim-solid)" }}> · {latestNews.source}</span> : null}</>
+          ? <><b style={{ color: "var(--text-hi)" }}>Latest:</b> {latestNews.headline}{vendorText(latestNews.source) ? <span style={{ color: "var(--text-dim-solid)" }}> · {latestNews.source}</span> : null}</>
           : !catalystResolved || !newsResolved ? "Loading news…" : "News not available."}
       </div>
     </>;
@@ -382,7 +381,7 @@ function DashPopContent({
       {an && <DpRow label="Consensus"><b style={{ color: "var(--text-hi)" }}>{an.consensus}</b></DpRow>}
       <div className="dp-note">
         {latestNews
-          ? <><b style={{ color: "var(--text-hi)" }}>Latest:</b> {latestNews.headline}{vendorText(latestNews.source, showVendor) ? <span style={{ color: "var(--text-dim-solid)" }}> · {latestNews.source}</span> : null}</>
+          ? <><b style={{ color: "var(--text-hi)" }}>Latest:</b> {latestNews.headline}{vendorText(latestNews.source) ? <span style={{ color: "var(--text-dim-solid)" }}> · {latestNews.source}</span> : null}</>
           : !newsResolved ? "Loading news…" : "News not available."}
       </div>
     </>;
@@ -402,7 +401,6 @@ function DashPopContent({
     <div className="dp-head">
       <span className="dp-sym">{sym}</span>
       <span className="dp-nm">{name}</span>
-      <VendorTag v={block === "analyst" ? "fmp" : block === "insider" ? ["sec", "fmp"] : "fmp"} />
       <span className="dp-tag">{BLOCK_LABEL[block]}</span>
     </div>
     <div>{body}</div>
@@ -809,7 +807,6 @@ export function DashboardScreen() {
               plain row above the grid can't overlap anything regardless of how
               many boxes there are or how they wrap. */}
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
-            <VendorTag v={["fmp", "polygon"]} />
           </div>
           <div className="pulse">
             {pulse.map((x, i) => (
@@ -860,7 +857,7 @@ export function DashboardScreen() {
         <div className="col-12">
           <div className="card">
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Most Searched Tickers</h3><VendorTag v={["firebase", "fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Most Searched Tickers</h3></div>
               <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>by user searches</span>
                 <button type="button" className="srch-toggle" aria-expanded={searchedOpen}
@@ -932,7 +929,7 @@ export function DashboardScreen() {
         <div className="col-12">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market Heatmap</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market Heatmap</h3></div>
               <Link className="link" href="/menu/heatmap">Full map →</Link>
             </div>
             {(() => {
@@ -1036,7 +1033,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Earnings Today</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Earnings Today</h3></div>
               <Link className="link" href="/menu/earnings">View all →</Link>
             </div>
             <div className="card-b" style={{ paddingTop: 4, flex: 1, minHeight: 0, maxHeight: 440, overflowY: "auto" }}>
@@ -1124,7 +1121,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Movers</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Movers</h3></div>
               <Link className="link" href="/menu/movers">View all →</Link>
             </div>
             <div style={{ display: "flex", gap: 4, padding: "6px 13px 0" }}>
@@ -1161,7 +1158,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Analyst Actions</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Analyst Actions</h3></div>
               <Link className="link" href="/menu/analyst">View all →</Link>
             </div>
             <div className="card-b" style={{ paddingTop: 4, flex: 1, minHeight: 0, maxHeight: 440, overflowY: "auto" }}>
@@ -1204,7 +1201,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Leaders &amp; Laggards</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Leaders &amp; Laggards</h3></div>
               <Link className="link" href="/menu/screener">View all →</Link>
             </div>
             <div style={{ display: "flex", gap: 4, padding: "6px 13px 0" }}>
@@ -1251,7 +1248,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Portfolio Pulse</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Portfolio Pulse</h3></div>
               <Link className="link" href="/menu/portfolio">View all →</Link>
             </div>
             <div className="card-b" style={{ paddingTop: 8 }}>
@@ -1318,7 +1315,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Watchlist</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Watchlist</h3></div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {watchlists.length > 1 && (
                   <select
@@ -1356,7 +1353,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Insider &amp; Institutional</h3><VendorTag v="sec" /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Insider &amp; Institutional</h3></div>
               <Link className="link" href="/menu/insider">View all →</Link>
             </div>
             <div className="card-b" style={{ paddingTop: 4 }}>
@@ -1385,7 +1382,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Lowest forward P/E</h3><VendorTag v="fmp" /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Lowest forward P/E</h3></div>
               <span style={{ fontSize: ".68rem", color: "var(--text-dim-solid)" }}>S&amp;P 500 · Nasdaq-100</span>
             </div>
             <div className="card-b" style={{ paddingTop: 4 }}>
@@ -1411,7 +1408,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market Breadth</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market Breadth</h3></div>
               <Link className="link" href="/menu/heatmap">Heatmap →</Link>
             </div>
             <div className="card-b">
@@ -1471,7 +1468,7 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Fear &amp; Greed</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Fear &amp; Greed</h3></div>
               {fgVal != null && fgLabel != null && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <button className="link" onClick={() => setDrawer("fg-history")}>History →</button>
@@ -1597,7 +1594,6 @@ export function DashboardScreen() {
         >
           <div className="heat-pop-h">
             <span>{heatPop.sd.name}</span>
-            <VendorTag v={["fmp", "polygon"]} />
             <span className={`pill ${heatPop.sd.pctChange == null ? "" : heatPop.sd.pctChange >= 0 ? "up" : "dn"}`}>
               {heatPop.sd.pctChange == null ? <NotAvailable /> : sign(heatPop.sd.pctChange)}
             </span>

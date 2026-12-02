@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
-import { StockLogo, DataState, VendorTag, useShowVendorTags, vendorText, cls, sign, fmt, titleCaseLabel, headlineLeadsWithTicker } from "../utils";
+import { StockLogo, DataState, vendorText, cls, sign, fmt, titleCaseLabel, headlineLeadsWithTicker } from "../utils";
 import { useIQActions } from "../shell";
 import { useLiveQuotes } from "../live-quotes-context";
 import { useApiList } from "../hooks/useApiList";
@@ -88,7 +88,7 @@ function EarningsAnnouncementsTab() {
       <div className="card">
         <div className="card-h">
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <h3>Earnings Announcement</h3><VendorTag v={["fmp", "polygon"]} />
+            <h3>Earnings Announcement</h3>
           </div>
           <span style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>
             {rows.length} AI {rows.length === 1 ? "analysis" : "analyses"}
@@ -323,7 +323,6 @@ function FeedItemBody({ item, i, total, isOpen, onToggle, onTicker, onStockOpen,
   highlight: string;
 }) {
   const panelId = useId();
-  const showVendor = useShowVendorTags();
   // Only http(s) links are offered as "Read article" — feed rows come from
   // vendor data, so a non-web scheme is never turned into a link.
   const safeUrl = item.url && /^https?:\/\//i.test(item.url) ? item.url : null;
@@ -569,7 +568,7 @@ function FeedItemBody({ item, i, total, isOpen, onToggle, onTicker, onStockOpen,
               fontWeight: 500,
             }}
           >
-            {vendorText(item.source ?? item.vendor ?? "QQuartr", showVendor)}
+            {vendorText(item.source ?? item.vendor ?? "QQuartr")}
           </span>
 
           <span style={{ color: "var(--border-soft)" }}>·</span>
@@ -1264,7 +1263,7 @@ export function CommentaryScreen() {
           {/* Quick filter commented out for now
           <div className="card" style={{ flexShrink: 0 }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{activeTab === 3 ? "Tracked names" : "Quick filter"}</h3><VendorTag v={["fmp", "polygon"]} /></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{activeTab === 3 ? "Tracked names" : "Quick filter"}</h3></div>
             </div>
             <div className="card-b" style={{ paddingTop: 8, display: "flex", gap: 6, flexWrap: "wrap" }}>
               {(activeTab === 3 ? [...mySymbols] : topSymbols).length === 0 ? (
@@ -1299,7 +1298,6 @@ export function CommentaryScreen() {
                   {feedLabel.title}
                   {q ? ` · “${search.trim()}”` : ""}
                 </h3>
-                <VendorTag v={["fmp", "polygon"]} />
               </div>
 
               {feedLabel.badge}

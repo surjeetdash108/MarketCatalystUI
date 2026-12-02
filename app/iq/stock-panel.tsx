@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { CandleChart, ChartSelect, IntervalMenu, CHART_TYPE_OPTIONS, DataState, Spark, StockLogo, VendorTag, type BarInterval, type ChartEarnings } from "./utils";
+import { CandleChart, ChartSelect, IntervalMenu, CHART_TYPE_OPTIONS, DataState, Spark, StockLogo, type BarInterval, type ChartEarnings } from "./utils";
 import type { OHLCBar } from "./candle-chart";
 import { ExpandBtn } from "./shell";
 import { useApiResource } from "./hooks/useApiResource";
@@ -131,7 +131,7 @@ export function StockRow({
 
 /* ── StockListCard: 340px card with scrollable list ── */
 export function StockListCard({
-  title, titleCount, headerRight, toolbar, isEmpty, emptyMessage = "No items.", loading, maxListHeight, showVendor = true, children,
+  title, titleCount, headerRight, toolbar, isEmpty, emptyMessage = "No items.", loading, maxListHeight, children,
 }: {
   title: string;
   /** Optional row between the header and the list (e.g. a search box). */
@@ -144,8 +144,6 @@ export function StockListCard({
   /** True while the underlying fetch is still in flight — shows a spinner instead of the empty message. */
   loading?: boolean;
   maxListHeight?: number;
-  /** The Polygon source tag — off for lists that aren't vendor data (e.g. chart notes). */
-  showVendor?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -167,7 +165,6 @@ export function StockListCard({
                 }}
               >{titleCount}</span>
             )}
-            {showVendor && <VendorTag v={["fmp", "polygon"]} />}
           </span>
           {headerRight}
         </div>
@@ -285,7 +282,6 @@ export function StockChart({
           title="Mark unusually large moves and the news behind them">Key Movements</button>
       </>}
       toolbarEnd={<>
-        <VendorTag v={["fmp", "polygon"]} />
         {expandable && (
           <ExpandBtn
             title={`${sym} · Price Chart`}

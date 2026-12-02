@@ -7,7 +7,7 @@ import { summarizeInsiders, compactUsd } from "../insider-summary";
 import { useIQActions, ExpandBtn } from "../shell";
 import { useWatchlistsContext } from "../hooks/useWatchlists";
 import { WatchlistPicker } from "../watchlist-picker";
-import { fmt, cls, arr, sign, intervalLabel, TrGauge, RATING_VAL, EarnQ, EarningsGrowthChart, CHART_SCALE, DataState, NotAvailable, StockLogo, VendorTag, useShowVendorTags, vendorText, type VendorKey, titleCaseLabel, type ChartEarnings, type BarInterval, formatUsDate } from "../utils";
+import { fmt, cls, arr, sign, intervalLabel, TrGauge, RATING_VAL, EarnQ, EarningsGrowthChart, CHART_SCALE, DataState, NotAvailable, StockLogo, vendorText, titleCaseLabel, type ChartEarnings, type BarInterval, formatUsDate } from "../utils";
 import { buildChartEarnings } from "../chart-earnings";
 import { StockChart } from "../stock-panel";
 import { exchangeLabel } from "../exchange";
@@ -211,19 +211,6 @@ function hashPal(s: string): [string, string] {
 }
 const logoBg = (s: string) => (LOGO_BG[s] ?? hashPal(s))[0];
 const logoFg = (s: string) => (LOGO_BG[s] ?? hashPal(s))[1];
-
-/**
- * Vendor name for display. The backend tags a quote's source with the code path
- * that served it — "polygon-ondemand", "fmp-ondemand" (ondemand.service.ts) —
- * which is a backend concern; the reader of the pill only wants to know whose
- * price this is. Strips that suffix and keeps FMP an initialism rather than
- * "Fmp". The stored `source` value itself is untouched.
- */
-function vendorLabel(source: string | null | undefined): string {
-  const base = (source ?? "fmp").replace(/-ondemand$/i, "").trim();
-  if (!base) return "FMP";
-  return base.toLowerCase() === "fmp" ? "FMP" : base[0].toUpperCase() + base.slice(1);
-}
 
 // Last-resort labels for a few mega-caps, used only while the backend's own
 // `exchange` field hasn't loaded (or is missing). Never defaulted for other
@@ -706,7 +693,6 @@ export function StockScreen({
 } = {}) {
   const { openStock, openStockDetail, openSector } = useIQActions();
   const { enterSI } = useSI();
-  const showVendor = useShowVendorTags();
   const [sym, setSym] = useState(() => {
     if (initialSym) return initialSym;
     if (typeof window !== "undefined") return localStorage.getItem("iq-stock") || "NVDA";
@@ -1151,7 +1137,6 @@ export function StockScreen({
       valueUsd: x.pricePerShare != null ? x.shares * x.pricePerShare : null,
     };
   });
-  const insiderVendor: VendorKey = allSymInsiderTxns[0]?.vendor === "fmp" ? "fmp" : "sec";
 
   // Ownership: FMP's 13F rollup for the newest fully-filed quarter, then the
   // company doc's copy; short interest is Polygon-only (FMP has no feed).
@@ -1879,7 +1864,7 @@ export function StockScreen({
                 )}
                 {isLiveStock && (
                   <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".52rem", padding: "1px 5px" }}>
-                    {showVendor ? `live quote · ${vendorLabel(liveCompany?.source)}` : "live quote"}
+                    live quote
                   </span>
                 )}
               </div>
@@ -1908,7 +1893,6 @@ export function StockScreen({
                 );
               })()}
             </div>
-            {/* <span className="sd-snap-src"><VendorTag v={["fmp", "polygon"]} /></span> */}
             {headerActions && <div className="sd-snap-actions">{headerActions}</div>}
           </section>
         </div>
@@ -1979,7 +1963,6 @@ export function StockScreen({
 
           {/* Keystats */}
           <div className="card">
-            <div style={{ display: "flex", justifyContent: "flex-end", padding: "8px 12px 0" }}><VendorTag v={["fmp", "polygon"]} /></div>
             <div className="keystats">
               {([
                 ["Mkt Cap",        mc != null ? cap(mc) : null],
@@ -2010,7 +1993,6 @@ export function StockScreen({
           <div className="ai-block">
             <div className="card-h">
               <h3 className="ai-c">AI Technical Analysis</h3>
-              <VendorTag v={["fmp", "polygon"]} />
             </div>
             <div className="card-b" style={{ maxHeight: "none" }}>
               {([
@@ -2092,9 +2074,8 @@ export function StockScreen({
                 <div className="card-h">
                   <h3>Financials</h3>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <VendorTag v={["fmp", "polygon"]} />
                     {financialsDoc && (
-                      <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".62rem" }}>{showVendor ? "live · FMP" : "live"}</span>
+                      <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".62rem" }}>live</span>
                     )}
                     <div className="tf-pills">
                       <button
@@ -2212,7 +2193,6 @@ export function StockScreen({
             <div className="card-h">
               <h3>Technical Rating</h3>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <VendorTag v={["fmp", "polygon"]} />
                 <span className="link" onClick={() => setInnerDrawer("techrating")}>View all →</span>
               </div>
             </div>
@@ -2340,7 +2320,6 @@ export function StockScreen({
                     % <span style={{ color: "var(--brand-2)" }}>{peerSort === "desc" ? "▼" : "▲"}</span>
                   </button>
                 )}
-                <VendorTag v={["fmp", "polygon"]} />
                 {peersTotal > peers.length && <span className="link" onClick={() => setInnerDrawer("peers")}>View all →</span>}
               </div>
             </div>
@@ -2371,7 +2350,6 @@ export function StockScreen({
             <div className="card-h">
               <h3>Key levels (pivots)</h3>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <VendorTag v={["fmp", "polygon"]} />
                 <span className="link" onClick={() => setInnerDrawer("keylevels")}>View all →</span>
               </div>
             </div>
@@ -2446,14 +2424,13 @@ export function StockScreen({
                 <div className="card-h">
                   <h3>Dividend &amp; split history</h3>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <VendorTag v={["fmp", "polygon"]} />
                     {hasReal ? (<>
                       {divMetrics.forwardYieldPct != null && <span className="pill up">{divMetrics.forwardYieldPct.toFixed(2)}% fwd</span>}
                       {divMetrics.trailingYieldPct != null && <span className="pill" style={{ background: "var(--surface-3)", color: "var(--text-hi)", fontSize: ".65rem" }}>{divMetrics.trailingYieldPct.toFixed(2)}% trailing</span>}
                     </>) : (
                       <span className="pill" style={{ background: "var(--surface-3)", color: "var(--text-dim-solid)" }}>None</span>
                     )}
-                    {hasReal && <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".62rem" }}>{showVendor ? "live · FMP" : "live"}</span>}
+                    {hasReal && <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".62rem" }}>live</span>}
                     <span className="link" onClick={() => setInnerDrawer("dividend")}>View all →</span>
                   </div>
                 </div>
@@ -2513,7 +2490,6 @@ export function StockScreen({
             <div className="card-h">
               <h3>Insider &amp; institutional</h3>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <VendorTag v={insiderVendor} />
                 <span className="link" onClick={() => setInnerDrawer("insider")}>View all →</span>
               </div>
             </div>
@@ -2546,7 +2522,6 @@ export function StockScreen({
                 <span style={{ fontSize: ".72rem", fontWeight: 700, color: "var(--text-dim-solid)", textTransform: "uppercase", letterSpacing: ".05em" }}>
                   Institutional
                 </span>
-                <VendorTag v={["fmp", "polygon"]} />
               </div>
               {(() => {
                 const io = instPct;
@@ -2603,7 +2578,6 @@ export function StockScreen({
             <div className="card-h">
               <h3>Sector momentum intraday</h3>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <VendorTag v={["fmp", "polygon"]} />
                 <span className="link" onClick={() => setInnerDrawer("industry")}>View all →</span>
               </div>
             </div>
@@ -2634,7 +2608,6 @@ export function StockScreen({
             <div className="card-h">
               <h3>Earnings history</h3>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <VendorTag v={["fmp", "polygon"]} />
                 {hist10.length > 0 && (
                   <span className={`pill ${beatStreak >= 0 ? "up" : "dn"}`}>{Math.abs(beatStreak)}-qtr {beatStreak >= 0 ? "beat" : "miss"} streak</span>
                 )}
@@ -2673,7 +2646,6 @@ export function StockScreen({
           <div className="card-h">
             <h3>News</h3>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <VendorTag v={["fmp", "polygon"]} />
               {tickerNews && tickerNews.length > 0 && (
                 <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".62rem" }}>live</span>
               )}
@@ -2687,8 +2659,8 @@ export function StockScreen({
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: ".8rem", color: "var(--text)" }}>{n.headline}</div>
                     <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", marginTop: 3, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                      <span>{vendorText(n.source, showVendor) && <>{n.source} · </>}{new Date(n.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}</span>
-                      {vendorText(n.vendor, showVendor) && <span className="pill" style={{ fontSize: ".54rem", background: "var(--surface-3)", textTransform: "uppercase", letterSpacing: ".03em" }}>{n.vendor}</span>}
+                      <span>{vendorText(n.source) && <>{n.source} · </>}{new Date(n.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" })}</span>
+                      {vendorText(n.vendor) && <span className="pill" style={{ fontSize: ".54rem", background: "var(--surface-3)", textTransform: "uppercase", letterSpacing: ".03em" }}>{n.vendor}</span>}
                       {n.sentiment && <span className="pill" style={{ fontSize: ".54rem", textTransform: "capitalize", background: "var(--surface-3)", color: n.sentiment === "positive" ? "var(--up)" : n.sentiment === "negative" ? "var(--down)" : "var(--text-dim-solid)" }}>{n.sentiment}</span>}
                     </div>
                   </div>
@@ -2866,7 +2838,6 @@ export function StockScreen({
               <div className="card">
                 <div className="card-h">
                   <h3>Key statistics</h3>
-                  <VendorTag v={["fmp", "polygon"]} />
                 </div>
                 <div className="sd-ks-grid">
                   <section className="sd-ks-panel" aria-label="Valuation">
@@ -2935,7 +2906,6 @@ export function StockScreen({
               <div className="card">
                 <div className="card-h">
                   <h3>Technicals</h3>
-                  <VendorTag v={["fmp", "polygon"]} />
                 </div>
                 <div className="sd-ks-grid sd-tc-grid">
                   <section className="sd-ks-panel sd-tc-panel" aria-label="Key levels">
@@ -3018,7 +2988,6 @@ export function StockScreen({
                 <div className="card">
                   <div className="card-h">
                     <h3>Stock splits</h3>
-                    <VendorTag v={["polygon"]} />
                   </div>
                   <div className="sd-ks-panel">
                     {splitList.length > 0 ? (
@@ -3043,7 +3012,6 @@ export function StockScreen({
             <div className="ai-block sd-ai">
               <div className="card-h">
                 <h3 className="ai-c">AI technical analysis</h3>
-                <VendorTag v={["fmp", "polygon"]} />
               </div>
               <div className="card-b" style={{ maxHeight: "none" }}>
                 {([
@@ -3112,7 +3080,6 @@ export function StockScreen({
               <EarningsPlaybookCards
                 sym={sym}
                 reports={playbookReports(financialsDoc)}
-                onViewAll={() => setInnerDrawer("earnings")}
               />
             </>);
           })()}
@@ -3162,7 +3129,6 @@ export function StockScreen({
                   <div className="card sd-card">
                     <div className="card-h">
                       <h3>Sales<span className="sd-unit">$B</span></h3>
-                      <VendorTag v={["fmp", "polygon"]} />
                     </div>
                     {reported.length > 0 ? (<>
                       <div className="sd-chart">
@@ -3188,7 +3154,6 @@ export function StockScreen({
                     <div className="card-h">
                       <h3>{isQ ? "Quarterly" : "Annual"} income<span className="sd-unit">$B</span></h3>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <VendorTag v={["fmp", "polygon"]} />
                         <span className="link" onClick={() => setInnerDrawer("financials")}>View all →</span>
                         <ExpandBtn title={`${sym} · Financials (${isQ ? "Quarterly" : "Annual"})`} node={<EarnIncChart inc={inc} />} />
                       </div>
@@ -3261,7 +3226,6 @@ export function StockScreen({
                         <div className="card-h">
                           <h3>Dividend history</h3>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <VendorTag v={["fmp", "polygon"]} />
                             {hasReal ? (<>
                               {divMetrics.forwardYieldPct != null && <span className="pill up">{divMetrics.forwardYieldPct.toFixed(2)}% fwd</span>}
                               {divMetrics.trailingYieldPct != null && <span className="pill" style={{ background: "var(--surface-3)", color: "var(--text-hi)", fontSize: ".65rem" }}>{divMetrics.trailingYieldPct.toFixed(2)}% trailing</span>}
@@ -3350,7 +3314,6 @@ export function StockScreen({
                 <div className="card-h" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <h3>Insider transactions<span className="sd-unit">{allSymInsiderTxns.length} transactions</span></h3>
-                    <VendorTag v={insiderVendor} />
                   </div>
                 </div>
 
@@ -3481,7 +3444,7 @@ export function StockScreen({
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14, width: "100%" }}>
                 <div className="card">
-                  <div className="card-h"><h3>Institutional</h3><VendorTag v={["fmp", "polygon"]} /></div>
+                  <div className="card-h"><h3>Institutional</h3></div>
                   {(() => {
                     const io = instPct;
                     const holders = instHolders;
@@ -3551,7 +3514,6 @@ export function StockScreen({
                   <div className="card-h">
                     <h3>News</h3>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <VendorTag v={["fmp", "polygon"]} />
                       {items.length > 0 && (
                         <span className="pill" style={{ background: "var(--surface-3)", color: "var(--up)", fontSize: ".62rem" }}>live</span>
                       )}
@@ -3570,8 +3532,8 @@ export function StockScreen({
                       <a key={n.id} href={n.url} target="_blank" rel="noreferrer" className="sd-news">
                         <h4>{n.headline}</h4>
                         <p>
-                          <span>{vendorText(n.source, showVendor) && <>{n.source} · </>}{formatUsDate(n.publishedAt || ms)}</span>
-                          {vendorText(n.vendor, showVendor) && <span className="pill" style={{ fontSize: ".54rem", background: "var(--surface-3)", textTransform: "uppercase", letterSpacing: ".03em" }}>{n.vendor}</span>}
+                          <span>{vendorText(n.source) && <>{n.source} · </>}{formatUsDate(n.publishedAt || ms)}</span>
+                          {vendorText(n.vendor) && <span className="pill" style={{ fontSize: ".54rem", background: "var(--surface-3)", textTransform: "uppercase", letterSpacing: ".03em" }}>{n.vendor}</span>}
                           {n.sentiment && <span className="pill" style={{ fontSize: ".54rem", textTransform: "capitalize", background: "var(--surface-3)", color: n.sentiment === "positive" ? "var(--up)" : n.sentiment === "negative" ? "var(--down)" : "var(--text-dim-solid)" }}>{n.sentiment}</span>}
                         </p>
                       </a>
@@ -3613,7 +3575,6 @@ export function StockScreen({
                 <div className="card-h" style={{ flexWrap: "wrap", gap: 10 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                     <h3 style={{ margin: 0 }}>Peers<span className="sd-unit">{displayPeers.length}{peerTable.limited ? ` of ${peerTable.matched}` : ""} companies</span></h3>
-                    <VendorTag v={["fmp", "polygon"]} />
                     {/* Search box */}
                     <input
                       type="text"
@@ -3780,7 +3741,6 @@ export function StockScreen({
                   <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>Technical Rating · {sym}</div>
                   <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)" }}>8 oscillators · 12 moving averages · {ratingBasis} candles</div>
                 </div>
-                <VendorTag v={["fmp", "polygon"]} />
                 <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
               </div>
               <div className="drawer-b">
@@ -3826,10 +3786,9 @@ export function StockScreen({
                   <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>Peers · {sym}</div>
                   <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)" }}>
                     {peersTotal} peer{peersTotal === 1 ? "" : "s"} with live data
-                    {rawPeerTickers.length > peersTotal ? ` · ${rawPeerTickers.length} returned${showVendor ? " by Polygon" : ""}` : ""}
+                    {rawPeerTickers.length > peersTotal ? ` · ${rawPeerTickers.length} returned` : ""}
                   </div>
                 </div>
-                <VendorTag v={["fmp", "polygon"]} />
                 <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
               </div>
               <div className="drawer-b">
@@ -3863,7 +3822,6 @@ export function StockScreen({
                   <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>Sector Momentum Intraday</div>
                   <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)" }}>All sectors by today&apos;s performance</div>
                 </div>
-                <VendorTag v={["fmp", "polygon"]} />
                 <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
               </div>
               <div className="drawer-b">
@@ -3890,7 +3848,6 @@ export function StockScreen({
                   <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>Insider &amp; Institutional · {sym}</div>
                   <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)" }}>Form 4 filings · 13F institutional data</div>
                 </div>
-                <VendorTag v={[insiderVendor, "fmp", "polygon"].filter((v, i, a) => a.indexOf(v) === i) as VendorKey[]} />
                 <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
               </div>
               <div className="drawer-b">
@@ -3956,7 +3913,6 @@ export function StockScreen({
                   <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>Key Levels · {sym}</div>
                   <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)" }}>Pivot points · support &amp; resistance</div>
                 </div>
-                <VendorTag v={["fmp", "polygon"]} />
                 <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
               </div>
               <div className="drawer-b">
@@ -4017,7 +3973,6 @@ export function StockScreen({
                   <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>{sym}</div>
                   <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)" }}>Earnings history · last 10 quarters</div>
                 </div>
-                <VendorTag v={["fmp", "polygon"]} />
                 <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
               </div>
               <div className="drawer-b">
@@ -4040,7 +3995,7 @@ export function StockScreen({
                           <tr>
                             <th>Quarter</th>
                             <th className="num" title="GAAP diluted EPS">EPS (GAAP)</th>
-                            <th className="num" title={showVendor ? "FMP adjusted EPS — the basis of the estimate" : "Adjusted EPS — the basis of the estimate"}>Adj. EPS</th>
+                            <th className="num" title="Adjusted EPS — the basis of the estimate">Adj. EPS</th>
                             <th className="num">Est. (adj.)</th>
                             <th className="num" title={ADJUSTED_SURPRISE_LABEL}>{ADJUSTED_SURPRISE_LABEL}</th>
                           </tr>
@@ -4104,7 +4059,6 @@ export function StockScreen({
                     <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>{sym}</div>
                     <div style={{ fontSize: ".78rem", color: "var(--text-dim-solid)" }}>Financials · income statement</div>
                   </div>
-                  <VendorTag v={["fmp", "polygon"]} />
                   <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
                 </div>
                 <div className="drawer-b">
@@ -4217,7 +4171,7 @@ export function StockScreen({
                         </div>
                       )}
                       <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)", marginTop: 8 }}>
-                        %chg is year-over-year (same quarter, prior year). %surp is actual vs the FMP analyst consensus for that report.
+                        %chg is year-over-year (same quarter, prior year). %surp is actual vs the analyst consensus for that report.
                       </div>
                     </div>
                   </div>
@@ -4313,7 +4267,6 @@ export function StockScreen({
                       {yieldPct != null ? `${yieldPct.toFixed(2)}% yield · $${annualDiv.toFixed(2)}/yr` : dh ? "No dividend paid" : "Not synced yet"}
                     </div>
                   </div>
-                  <VendorTag v={["fmp", "polygon"]} />
                   <button className="closebtn" onClick={() => setInnerDrawer(null)}>✕</button>
                 </div>
                 <div className="drawer-b">
@@ -4372,7 +4325,7 @@ export function StockScreen({
                       )}
 
                       <div style={{ fontSize: ".66rem", color: "var(--text-dim-solid)", marginTop: 10 }}>
-                        Historical payments and splits are real (Polygon). No upcoming ex-div/pay-date schedule is available — verify with company IR and SEC filings.
+                        Historical payments and splits are real. No upcoming ex-div/pay-date schedule is available — verify with company IR and SEC filings.
                       </div>
                     </>
                   )}

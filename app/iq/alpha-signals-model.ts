@@ -257,7 +257,7 @@ function catalyst(c: CompanyDoc, a: AnalystConsensusDoc | undefined, now: number
   if (a && num(c.price) && c.price > 0 && num(a.priceTargetConsensus)) {
     const up = a.priceTargetConsensus / c.price - 1;
     parts.push(clamp(50 + up * 100 * 1.5));
-    bits.push(`FMP consensus target ${signed(up * 100, 0)} vs price`);
+    bits.push(`Consensus target ${signed(up * 100, 0)} vs price`);
   }
   if (a) {
     const tot = a.strongBuy + a.buy + a.hold + a.sell + a.strongSell;

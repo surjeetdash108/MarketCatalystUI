@@ -264,7 +264,6 @@ function NotesBody() {
             loading={loading && notes.length === 0}
             emptyMessage={query ? "No notes match your search." : "No notes yet. Right-click any stock chart to add one."}
             maxListHeight={420}
-            showVendor={false}
           >
             {groups.map(g => (
               <div

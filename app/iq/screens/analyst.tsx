@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useCallback, useContext, useRef } from "react";
 import { useIQActions } from "../shell";
-import { DataState, StockLogo, VendorTag, formatUsDate } from "../utils";
+import { DataState, StockLogo, formatUsDate } from "../utils";
 import { useApiList } from "../hooks/useApiList";
 import { apiGet } from "../backend";
 import { WatchlistsContext } from "../hooks/useWatchlists";
@@ -939,7 +939,6 @@ export function AnalystScreen() {
           <span style={{ fontSize: 13, color: TEXT_MUTED }}>
             Real-time feed · <span style={{ color: G, fontWeight: 700 }}>● Live</span>
           </span>
-          <VendorTag v={["fmp", "polygon"]} />
         </div>
       </div>
 

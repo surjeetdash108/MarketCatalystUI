@@ -5,11 +5,11 @@ import { splitTainted } from "../heatmap-design";
 import { fmtDate } from "../calendar-range";
 import dynamic from "next/dynamic";
 import { type Mover, maPostureLabel, isLeveragedProduct } from "../data";
-import { fmt, sign, arr, StockLogo, DataState, VendorTag, titleCaseLabel, cls } from "../utils";
+import { fmt, sign, arr, StockLogo, DataState, titleCaseLabel, cls } from "../utils";
 import { apiGet } from "../backend";
 import { useApiList } from "../hooks/useApiList";
 import { useApiResource } from "../hooks/useApiResource";
-import { useLiveQuotes, QUOTE_DELAY_LABEL, pairedQuote, extendedSession } from "../live-quotes-context";
+import { useLiveQuotes, pairedQuote, extendedSession } from "../live-quotes-context";
 import { useWatchlistsContext } from "../hooks/useWatchlists";
 import type { LiveMoverDoc, CompanyDoc, NewsArticleDoc, AnalystConsensusDoc, AnalystRatingChange, Week5Close } from "../types";
 import { latestSessionDate, sessionsBetween, etParts, addDays } from "../market-status";
@@ -1235,9 +1235,9 @@ export function MoversScreen() {
 
   const captionText =
     tab === "biggest"
-      ? `${biggestCount} names · top 20 gainers + top 20 losers by sector · ${QUOTE_DELAY_LABEL}`
+      ? `${biggestCount} names · top 20 gainers + top 20 losers by sector`
       : tab === "active"
-      ? `${activeCount} names · top volume + top relative volume by sector · ${QUOTE_DELAY_LABEL}`
+      ? `${activeCount} names · top volume + top relative volume by sector`
       : `${searched.length} ${
           tab === "win" || tab === "weekwin" ? "gainers" : tab === "lose" || tab === "weeklose" ? "losers" : "names"
         } · ${
@@ -1246,7 +1246,7 @@ export function MoversScreen() {
           : tab === "win" ? "ranked by session gain"
           : tab === "lose" ? "ranked by session decline"
           : "ranked by session move"
-        } · ${QUOTE_DELAY_LABEL}`;
+        }`;
 
   return (
     <>
@@ -1313,7 +1313,6 @@ export function MoversScreen() {
                 <h3 style={{ margin: 0, fontSize: ".9rem", fontWeight: 700, color: "var(--text-hi)" }}>
                   Today&apos;s Most Active Stocks by Sector
                 </h3>
-                <VendorTag v={["fmp", "polygon"]} />
               </div>
               {filteredMostActive?.generatedAt && (
                 <span style={{ fontSize: ".7rem", color: "var(--text-dim-solid)" }}>
@@ -1528,7 +1527,6 @@ export function MoversScreen() {
                 <h3 style={{ margin: 0, fontSize: ".9rem", fontWeight: 700, color: "var(--text-hi)" }}>
                   Today&apos;s Top 20 %
                 </h3>
-                <VendorTag v={["fmp", "polygon"]} />
               </div>
               {filteredBiggest?.generatedAt && (
                 <span style={{ fontSize: ".7rem", color: "var(--text-dim-solid)" }}>
@@ -1573,7 +1571,6 @@ export function MoversScreen() {
         </div>
       ) : (
       <div className="card" style={{marginLeft: 16,marginRight: 20, marginTop:16}}>
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", padding: "8px 12px 0" }}><VendorTag v={["fmp", "polygon"]} /></div>
         <div className="tbl-wrap">
         <table className="tbl">
           <thead>

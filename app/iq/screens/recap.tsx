@@ -4,7 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useIQActions } from "../shell";
-import { cls, sign, heatCol, StockLogo, DataState, NotAvailable, VendorTag, useShowVendorTags, vendorText, titleCaseLabel} from "../utils";
+import { cls, sign, heatCol, StockLogo, DataState, NotAvailable, vendorText, titleCaseLabel} from "../utils";
 import { fmtDate, etTodayIso } from "../calendar-range";
 import { useApiList } from "../hooks/useApiList";
 import { useTapeStream } from "../hooks/useTapeStream";
@@ -45,12 +45,12 @@ const DL_ICON = (
 
 // Real download: a plain-text digest built from the live data already on
 // screen (date, headlines, earnings surprises) — no fabricated narrative.
-function downloadRecap(dateLabel: string, headlines: NewsArticleDoc[], surprises: EarnSurprise[], grades: RatingChange[], which: string, showVendor: boolean) {
+function downloadRecap(dateLabel: string, headlines: NewsArticleDoc[], surprises: EarnSurprise[], grades: RatingChange[], which: string) {
   const lines = [
     `MarketCatalyst ${which} Recap — ${dateLabel}`,
     "",
     "Headlines:",
-    ...(headlines.length ? headlines.map(n => `- ${n.ticker}: ${n.headline}` + (vendorText(n.source, showVendor) ? ` (${n.source})` : "")) : ["  (none synced)"]),
+    ...(headlines.length ? headlines.map(n => `- ${n.ticker}: ${n.headline}` + (vendorText(n.source) ? ` (${n.source})` : "")) : ["  (none synced)"]),
     "",
     "Earnings surprises:",
     ...(surprises.length ? surprises.slice(0, 10).map(e => `- ${e.ticker}: EPS $${e.epsEstimate.toFixed(2)} → $${e.epsActual.toFixed(2)} (${e.surp >= 0 ? "+" : ""}${e.surp.toFixed(1)}%)`) : ["  (none synced)"]),
@@ -82,7 +82,6 @@ function earnSurprises(events: LiveEarningsDoc[]): EarnSurprise[] {
 
 // ---- Main screen ----
 export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
-  const showVendor = useShowVendorTags();
   const router = useRouter();
   const { openStock, openSector } = useIQActions();
   // Daily vs weekly is a toggle on the page; `mode` (from the route — the old
@@ -245,7 +244,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
   const SectorHeatCard = (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="card-h">
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Sector heatmap</h3><VendorTag v={["fmp", "polygon"]} /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Sector heatmap</h3></div>
         <span className="link" onClick={() => router.push("/menu/heatmap")}>View all →</span>
       </div>
       <div className="card-b">
@@ -279,7 +278,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
   const EarningsMoversCard = (list: EarnSurprise[], title: string) => (
     <div className="card">
       <div className="card-h">
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3><VendorTag v={["fmp", "polygon"]} /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3></div>
         <button className="link" onClick={() => router.push("/menu/earnings")}>View all →</button>
       </div>
       <div className="card-b" style={{ paddingTop: 6 }}>
@@ -300,7 +299,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
   const NewsCard = (list: NewsArticleDoc[], title: string) => (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="card-h">
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3><VendorTag v={["fmp", "polygon"]} /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3></div>
         <span className="link" onClick={() => router.push("/menu/commentary")}>View all →</span>
       </div>
       <div className="card-b" style={{ paddingTop: 6 }}>
@@ -312,7 +311,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
             <StockLogo sym={n.ticker} size={20} />
             <span className="mid" style={{ whiteSpace: "normal", lineHeight: 1.4 }}>
               <b style={{ color: "var(--text-hi)" }}>{n.ticker}</b> {n.headline}
-              <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)" }}>{vendorText(n.source, showVendor)}</div>
+              <div style={{ fontSize: ".68rem", color: "var(--text-dim-solid)" }}>{vendorText(n.source)}</div>
             </span>
           </a>
         ))}
@@ -326,7 +325,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
   const AnalystChangesCard = (list: typeof gradeChanges, title: string) => (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="card-h">
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3><VendorTag v="fmp" /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3></div>
         <span className="link" onClick={() => router.push("/menu/analyst")}>View all →</span>
       </div>
       <div className="card-b" style={{ paddingTop: 6 }}>
@@ -391,7 +390,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
   ) => (
     <div className="col-6">
       <div className="card">
-        <div className="card-h"><div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3><VendorTag v={["fmp", "polygon"]} /></div><span className={`pill ${pillCls}`}>{pillText}</span></div>
+        <div className="card-h"><div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3></div><span className={`pill ${pillCls}`}>{pillText}</span></div>
         <div className="card-b" style={{ paddingTop: 6 }}>
           {list.length === 0 ? (
             <DataState label={emptyLabel} />
@@ -410,7 +409,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
     <div className="col-6">
       <div className="card">
         <div className="card-h">
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3><VendorTag v={["fmp", "polygon"]} /></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>{title}</h3></div>
           <button className="link" onClick={() => router.push("/menu/movers")}>View all →</button>
         </div>
         <div className="card-b" style={{ paddingTop: 6 }}>
@@ -433,7 +432,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
   const WeeklyHeatCard = (
     <div className="card" style={{ marginTop: 14 }}>
       <div className="card-h">
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Sector heatmap</h3><VendorTag v={["fmp", "polygon"]} /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Sector heatmap</h3></div>
         <span className="link" onClick={() => router.push("/menu/heatmap")}>View all →</span>
       </div>
       <div className="card-b">
@@ -450,7 +449,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
         <div className="dash" style={{ marginTop: 14, padding: "0 0 14px" }}>
           <div className="col-12">
             <div className="card">
-              <div className="card-h"><div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market internals</h3><VendorTag v={["fmp", "polygon"]} /></div></div>
+              <div className="card-h"><div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market internals</h3></div></div>
               <div className="card-b">
                 <DataState label="Weekly market internals aren't aggregated yet — check back after the next daily run." />
               </div>
@@ -463,7 +462,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
       <div className="dash" style={{ marginTop: 14, padding: "0 0 14px" }}>
         <div className="col-12">
           <div className="card">
-            <div className="card-h"><div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market internals</h3><VendorTag v={["fmp", "polygon"]} /></div></div>
+            <div className="card-h"><div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Market internals</h3></div></div>
             <div className="card-b">
               <div style={{ marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: ".8rem", marginBottom: 6 }}>
@@ -548,7 +547,6 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
             <div style={{ fontFamily: "var(--f-display)", fontWeight: 700, fontSize: "1.1rem", color: "var(--text-hi)" }}>
               {heroTitle}
             </div>
-            <VendorTag v={["fmp", "polygon"]} />
           </div>
           {renderIndicesRow(indicesList, indicesEmpty, !tapeFrame)}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", margin: "12px 0 4px" }}>
@@ -556,9 +554,9 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
               DOWNLOAD:
             </span>
             {isWeek ? (
-              <button className="btn" onClick={() => downloadRecap(weekRangeLabel, weekHeadlines, weekSurprises, weekGrades, "this-week", showVendor)}>{DL_ICON} This Week</button>
+              <button className="btn" onClick={() => downloadRecap(weekRangeLabel, weekHeadlines, weekSurprises, weekGrades, "this-week")}>{DL_ICON} This Week</button>
             ) : (
-              <button className="btn" onClick={() => downloadRecap(dateLabel, todayHeadlines, todaySurprises, todayGrades, "today", showVendor)}>{DL_ICON} Today (EOD)</button>
+              <button className="btn" onClick={() => downloadRecap(dateLabel, todayHeadlines, todaySurprises, todayGrades, "today")}>{DL_ICON} Today (EOD)</button>
             )}
           </div>
           <div className="recap-hero" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.9fr) minmax(0, 1fr)", gap: 22, marginTop: 14 }}>
@@ -672,7 +670,7 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
           <div className="side-drawer">
             <div className="drawer-h">
               <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}><div className="drawer-title">Biggest Earnings Surprises</div><VendorTag v={["fmp", "polygon"]} /></div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}><div className="drawer-title">Biggest Earnings Surprises</div></div>
                 <div className="drawer-sub">Ranked by EPS surprise magnitude</div>
               </div>
               <button className="closebtn" onClick={() => setDrawer(null)}>✕</button>

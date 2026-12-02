@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cls, arr, sign, DataState, VendorTag, titleCaseLabel, fmtPrice } from "../utils";
+import { cls, arr, sign, DataState, titleCaseLabel, fmtPrice } from "../utils";
 import { useApiList } from "../hooks/useApiList";
 import type { CompanyDoc } from "../types";
 import { StockPanelLayout, StockListCard, StockRow } from "../stock-panel";
@@ -114,7 +114,6 @@ export function ThemesScreen() {
               {leader  && <> · Leader: <b>{leader.s}</b> <span className="up">{sign(leader.c)}</span></>}
               {laggard && laggard.s !== leader?.s && <> · Laggard: <b>{laggard.s}</b> <span className="down">{sign(laggard.c)}</span></>}
             </span>
-            <VendorTag v={["fmp", "polygon"]} />
           </div>
         </div>
       </div>

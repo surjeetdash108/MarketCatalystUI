@@ -413,7 +413,7 @@ export function StockEarningsEpsSales({ sym, financialsDoc, loading }: {
               </tbody>
             </table>
             <div style={{ padding: "8px 14px 12px", fontSize: ".72rem", color: "var(--text-dim-solid)" }}>
-              * Analyst consensus estimate (FMP). % Chg is year-over-year; EPS Surprise and Sales Surprise are reported vs. the consensus estimate for that report.
+              * Analyst consensus estimate. % Chg is year-over-year; EPS Surprise and Sales Surprise are reported vs. the consensus estimate for that report.
             </div>
           </div>
         </div>

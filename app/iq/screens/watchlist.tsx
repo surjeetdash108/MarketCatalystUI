@@ -7,7 +7,7 @@ import { useApiResource } from "../hooks/useApiResource";
 import { useLiveQuotes } from "../live-quotes-context";
 import { useWatchlistsContext, watchlistFullMessage } from "../hooks/useWatchlists";
 import type { CompanyDoc } from "../types";
-import { arr, sign, DataState, VendorTag, fmtPrice } from "../utils";
+import { arr, sign, DataState, fmtPrice } from "../utils";
 import { StockPanelLayout, StockListCard, StockRow } from "../stock-panel";
 import { TickerSearchField } from "../ticker-search-field";
 import { AiSummaryCard } from "../ai-summary-card";
@@ -208,7 +208,6 @@ export function WatchlistScreen() {
               {priced.length > 0 && <> · {up} up / {dn} down today</>}
               {watchlists.length > 1 && <> · {totalWatched} across {watchlists.length} lists</>}
             </span>
-            <VendorTag v={["fmp", "polygon"]} />
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

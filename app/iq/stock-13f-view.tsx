@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { apiGet } from "./backend";
-import { DataState, NotAvailable, VendorTag } from "./utils";
+import { DataState, NotAvailable } from "./utils";
 
 export interface Institutional13FRow {
   cik: string;
@@ -181,8 +181,6 @@ export function Stock13FFilingsView({ symbol }: { symbol: string }) {
                 </select>
               </div>
             )}
-            <VendorTag v="fmp" />
-            <VendorTag v="sec" />
           </div>
         </div>
 
