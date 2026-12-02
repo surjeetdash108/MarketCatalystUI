@@ -16,6 +16,7 @@ import { EntitlementGate, LockedFeature } from "../entitlement-gate";
 import { LaunchingSoonBanner } from "../billing/launching-soon-banner";
 import { useApiResource } from "../hooks/useApiResource";
 import { WmnCarousel } from "../wmn-carousel";
+import { SearchedStrip } from "../searched-strip";
 import { buildWmnSlides, type WmnIndexRow } from "../wmn-slides";
 import { StockInFocusArchive } from "../stock-in-focus-archive";
 import type { WmnResponse } from "../types/wmn";
@@ -871,11 +872,9 @@ export function DashboardScreen() {
               {searchedDeduped.length === 0 ? (
                 <DataState loading={mostSearchedLoading} label="No searches recorded yet." />
               ) : (
-                // A fixed-track grid instead of a wrapping flex row: every tile
-                // gets the same width on every row, so the last row no longer
-                // stretches to odd sizes and nothing has to be clamped with a
-                // max-width. auto-fill + minmax picks the column count.
-                <div className="srch-row">
+                // One row paged by the arrows either side. iq.css sizes the tiles
+                // so a page holds whole tiles only (see .srch-row).
+                <SearchedStrip listKey={searchedDeduped.map(x => x.ticker).join(",")}>
                   {searchedDeduped.map(({ ticker, count }) => {
                     const c = companyByTicker.get(ticker);
                     // Prefer the live quote; fall back to the base companies doc.
@@ -890,7 +889,7 @@ export function DashboardScreen() {
                           // minWidth:0 lets the tile shrink inside its grid
                           // track; without it the intrinsic width of the row
                           // wins and the price/count spill past the border.
-                          flex: "0 0 210px", minWidth: 0, overflow: "hidden",
+                          minWidth: 0, overflow: "hidden",
                           border: "1.5px solid transparent", borderRadius: 10,
                           // Gradient border: the direction colour glows across the
                           // TOP edge and fades to the neutral border down the sides.
@@ -918,7 +917,7 @@ export function DashboardScreen() {
                       </div>
                     );
                   })}
-                </div>
+                </SearchedStrip>
               )}
             </div>}
           </div>

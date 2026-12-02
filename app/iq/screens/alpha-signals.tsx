@@ -576,7 +576,7 @@ export function AlphaSignals() {
       </div>
 
       <div className="alp-foot">
-        MarketCatalyst LLC is not a registered investment advisor and does not manage client assets. Alpha Signals scores are model outputs for research purposes, not recommendations or probabilities of return.
+        MarketCatalyst Analytics LLC is not a registered investment advisor and does not manage client assets. Alpha Signals scores are model outputs for research purposes, not recommendations or probabilities of return.
       </div>
 
       {(swingPick || intraPick) && modalHost && createPortal(

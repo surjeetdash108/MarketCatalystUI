@@ -705,17 +705,9 @@ export function RecapScreen({ mode = "daily" }: { mode?: "daily" | "weekly" }) {
         <>
           <div className="scrim" onClick={() => setSelectedSym(null)} />
           <div className="stock-side-drawer">
+            {/* Slim bar — the stock screen below already names the company. Close only. */}
             <div className="drawer-h" style={{ paddingTop: 14, paddingBottom: 14 }}>
-              <StockLogo sym={selectedSym} size={32} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "var(--f-display)", fontWeight: 700, fontSize: "1rem", color: "var(--text-hi)" }}>
-                  {selectedSym} · Stock Details
-                </div>
-                <div style={{ fontSize: ".72rem", color: "var(--text-dim-solid)" }}>
-                  Full analysis · chart · technicals · peers
-                </div>
-              </div>
-              <button className="closebtn" onClick={() => setSelectedSym(null)}>✕</button>
+              <button className="closebtn" aria-label="Close" onClick={() => setSelectedSym(null)}>✕</button>
             </div>
             <div className="drawer-b">
               <StockScreenEmbed initialSym={selectedSym} />

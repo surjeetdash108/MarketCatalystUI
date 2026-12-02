@@ -1121,11 +1121,11 @@
   color: var(--text-dim-solid);
   line-height: 1.5;
   z-index: 4;
-  /* The disclaimer takes the space it needs and the links sit to its right,
-     on one line. `align-items: flex-end` keeps them on the last line of the
-     text rather than floating beside its middle when it wraps. */
+  /* Links only, on the right. The disclaimer text opens in a pop-up from the
+     "Disclosure" link (disclosure-dialog.tsx). */
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: flex-end;
   gap: 18px;
 }
 
@@ -1136,11 +1136,6 @@
   .app.nav-collapsed .disclaimer-bar { left: 3.875rem; }
 }
 
-.disclaimer-text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .disclaimer-links {
   flex: 0 0 auto;
   display: flex;
@@ -1148,15 +1143,48 @@
   white-space: nowrap;
 }
 
-.disclaimer-links a {
+/* "Disclosure" is a button (it opens a pop-up), drawn exactly like the links. */
+.disclaimer-links a,
+.disclaimer-links button {
   color: var(--brand-2);
   text-decoration: none;
+  font: inherit;
   font-weight: 600;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
 
-.disclaimer-links a:hover {
+.disclaimer-links a:hover,
+.disclaimer-links button:hover {
   text-decoration: underline;
 }
+
+.disclaimer-links button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Disclosure pop-up (disclosure-dialog.tsx), same shell as the Stock in Focus archive dialog. */
+.iq-root .dsc-back {
+  position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, .6); backdrop-filter: blur(4px);
+}
+.iq-root .dsc-dlg {
+  display: flex; flex-direction: column; width: 520px; max-width: 100%; max-height: min(82vh, 640px);
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-xl);
+  box-shadow: 0 24px 64px -12px rgba(0, 0, 0, .8);
+}
+.iq-root .dsc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 22px 14px; border-bottom: 1px solid var(--border-soft); }
+.iq-root .dsc-head h2 { margin: 0; font-family: var(--f-display); font-size: 1.05rem; font-weight: 700; color: var(--text-hi); }
+.iq-root .dsc-x { width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.iq-root .dsc-x:hover { border-color: var(--brand); color: var(--brand); }
+.iq-root .dsc-x:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.iq-root .dsc-body { overflow-y: auto; padding: 16px 22px 22px; font-size: .84rem; line-height: 1.6; color: var(--text); }
+.iq-root .dsc-body p { margin: 0; }
+.iq-root .dsc-body p + p { margin-top: 10px; }
 
 .page-head {
   display: flex;
@@ -9289,8 +9317,7 @@ table.tbl tr:hover td {
     margin-top: 16px;
     font-size: .6rem;
     line-height: 1.45;
-    /* Side by side there is no room for both on a phone: the links take their
-       own line under the text, still on the right. */
+    /* Links on the right, as on desktop. */
     flex-direction: column;
     align-items: flex-end;
     gap: 4px;
@@ -14806,8 +14833,36 @@ h6.sd-sec {
   .iq-root .dash-left > .col-4 { grid-column: span 12; }
 }
 
-/* Most Searched Tickers: one horizontally scrolling row (collapsible), as in the design. */
-.iq-root .srch-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+/* Most Searched Tickers: one row (collapsible) paged by an arrow on each side
+   (searched-strip.tsx). The arrows get their own gutters so they never cover a
+   tile. --srch-n tiles fill the row exactly (picked by the row's width, about
+   200px minimum per tile, so company names stay readable), so a page never ends on a half tile, and scroll-snap
+   lands every page on a tile edge. The scrollbar is hidden: the arrows replace
+   it, and swipe/trackpad scrolling still works. Keep `gap` in step with
+   TILE_GAP in searched-strip.tsx. */
+.iq-root .srch-carousel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.iq-root .srch-viewport { min-width: 0; container: srch / inline-size; }
+.iq-root .srch-row {
+  --srch-n: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--srch-n) - 1) * 10px) / var(--srch-n));
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.iq-root .srch-row::-webkit-scrollbar { display: none; }
+.iq-root .srch-row > * { scroll-snap-align: start; }
+@container srch (min-width: 410px)  { .iq-root .srch-row { --srch-n: 2; } }
+@container srch (min-width: 620px)  { .iq-root .srch-row { --srch-n: 3; } }
+@container srch (min-width: 830px)  { .iq-root .srch-row { --srch-n: 4; } }
+@container srch (min-width: 1040px) { .iq-root .srch-row { --srch-n: 5; } }
+@container srch (min-width: 1250px) { .iq-root .srch-row { --srch-n: 6; } }
+.iq-root .srch-nav { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--text); cursor: pointer; transition: border-color .13s, color .13s, opacity .13s; }
+.iq-root .srch-nav:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.iq-root .srch-nav:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.iq-root .srch-nav:disabled { opacity: .35; cursor: default; }
 .iq-root .srch-toggle { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--text); cursor: pointer; }
 .iq-root .srch-toggle:hover { border-color: var(--brand); color: var(--brand); }
 
@@ -14823,8 +14878,7 @@ h6.sd-sec {
   .sd-snap-about,
   .iq-root .cpulse-body,
   .iq-root .alp-cards,
-  .iq-root .alp-rows,
-  .iq-root .srch-row {
+  .iq-root .alp-rows {
     scrollbar-width: thin;
   }
 }
