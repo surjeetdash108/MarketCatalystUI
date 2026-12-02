@@ -72,7 +72,11 @@ export function SummaryCard(props: {
   const c = cadence(interval);
   const money = (n: number) => formatMoney(n, plan.currency);
   const trial = preview?.trial ?? null;
-  const taxKnown = !!preview && !preview.taxPending;
+  // Tax lines only when the backend calculates tax (STRIPE_AUTOMATIC_TAX).
+  // Off: no Tax row, no "+ tax" — the total is what's charged.
+  const taxOn = preview?.taxEnabled === true;
+  const taxKnown = taxOn && !preview.taxPending;
+  const taxTodo = taxOn && !taxKnown;
   const firstCharge = preview?.firstCharge?.amount ?? preview?.total ?? price;
   const dueToday = trial ? 0 : (preview?.dueToday ?? preview?.total ?? price);
 
@@ -94,24 +98,26 @@ export function SummaryCard(props: {
         {!!preview?.credits?.applied && (
           <div className="co-row" style={{ color: "var(--up)" }}><span>Market Catalyst credits</span><span data-testid="summary-credits">−{money(preview.credits.applied)}</span></div>
         )}
-        <div className="co-row">
-          <span>{preview?.taxLabel ?? "Tax"}</span>
-          <span data-testid="summary-tax">{taxKnown ? money(preview!.tax) : "Added after you enter your address"}</span>
-        </div>
+        {taxOn && (
+          <div className="co-row">
+            <span>{preview.taxLabel ?? "Tax"}</span>
+            <span data-testid="summary-tax">{taxKnown ? money(preview.tax) : "Added after you enter your address"}</span>
+          </div>
+        )}
         {trial && (
           <div className="co-row" style={{ color: "var(--brand-2)" }} data-testid="summary-trial">
             <span>{trialLeft(trial.days)}</span>
           </div>
         )}
-        <div className="co-row total"><span>Due today</span><span data-testid="summary-total">{money(dueToday)}{!trial && !taxKnown ? " + tax" : ""}</span></div>
+        <div className="co-row total"><span>Due today</span><span data-testid="summary-total">{money(dueToday)}{!trial && taxTodo ? " + tax" : ""}</span></div>
       </div>
       {step === 2 && (
         <>
           <div className="co-box" data-testid="next-payment">
             <h4>{trial ? "First charge" : "Charged today"}</h4>
             {trial
-              ? `${money(firstCharge)}${taxKnown ? "" : " plus any applicable tax"} on ${day(trial.endsAt)}, then ${money(preview?.renewalAmount ?? price)} every ${c.unit} until you cancel.`
-              : `${money(dueToday)}${taxKnown ? "" : " plus any applicable tax"} today, then ${money(preview?.renewalAmount ?? price)} every ${c.unit} from ${day(preview?.renewsAt)} until you cancel.`}
+              ? `${money(firstCharge)}${taxTodo ? " plus any applicable tax" : ""} on ${day(trial.endsAt)}, then ${money(preview?.renewalAmount ?? price)} every ${c.unit} until you cancel.`
+              : `${money(dueToday)}${taxTodo ? " plus any applicable tax" : ""} today, then ${money(preview?.renewalAmount ?? price)} every ${c.unit} from ${day(preview?.renewsAt)} until you cancel.`}
           </div>
           <div className="co-box" data-testid="how-it-works">
             <h4>How your subscription works</h4>

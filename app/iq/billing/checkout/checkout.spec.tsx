@@ -11,7 +11,7 @@ import { SummaryCard } from "./summary-card";
 
 const pro = { id: "pro", name: "Pro", description: "", currency: "USD", sortOrder: 2, prices: { monthly: { amount: 5900, lookupKey: "pro_monthly" }, annual: { amount: 56640, lookupKey: "pro_annual" } } };
 const preview: CheckoutPreview = {
-  planId: "pro", interval: "monthly", currency: "USD", subtotal: 5900, discount: 590, tax: 438, total: 5748, taxLabel: "Sales tax (TX, simulated)", taxPending: false,
+  planId: "pro", interval: "monthly", currency: "USD", subtotal: 5900, discount: 590, tax: 438, total: 5748, taxLabel: "Sales tax (TX, simulated)", taxPending: false, taxEnabled: true,
   promo: { code: "SAVE10", description: "10% off your first payment" }, renewsAt: "2026-12-10T12:00:00.000Z", renewalAmount: 5900,
   consent: { version: "2026-11-10.1", text: "I agree that my Pro plan renews monthly at the price shown until I cancel. I agree to the Terms of Use and have read the Privacy Policy." },
   refundPolicy: { enabled: true, windowDays: 14, checkoutLine: REFUND_POLICY.checkoutLine },
@@ -19,12 +19,49 @@ const preview: CheckoutPreview = {
 const src = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 
 describe("checkout summary card", () => {
-  it("before the server's preview arrives: plan, price, total + tax, tax added after the address", () => {
+  it("before the server's preview arrives: plan, price and total, no tax wording until the preview says tax applies", () => {
     const html = renderToStaticMarkup(<SummaryCard plan={pro} interval="annual" step={2} preview={null} action={null} />);
     assert.match(html, /Pro<\/b> · Annual/);
     assert.match(html, /\$566\.40\/year/);
-    assert.match(html, /\$566\.40 \+ tax/);
-    assert.match(html, /data-testid="summary-tax">Added after you enter your address/);
+    assert.match(html, /data-testid="summary-total">\$566\.40</);
+    assert.doesNotMatch(html, /\+ tax|summary-tax|applicable tax/);
+  });
+  it("automatic tax on, before the address: total + tax, tax added after the address, 'plus any applicable tax'", () => {
+    const pending = { ...preview, tax: 0, total: 5310, taxLabel: null, taxPending: true };
+    const html = renderToStaticMarkup(<SummaryCard plan={pro} interval="monthly" step={2} preview={pending} action={null} />);
+    assert.match(html, /data-testid="summary-total">\$53\.10 \+ tax</);
+    assert.match(html, /<span>Tax<\/span><span data-testid="summary-tax">Added after you enter your address/);
+    assert.match(html, /Charged today<\/h4>\$53\.10 plus any applicable tax today/);
+  });
+  describe("automatic tax off (taxEnabled false or absent)", () => {
+    const off = { ...preview, tax: 0, total: 5310, taxLabel: null, taxPending: false, taxEnabled: false };
+    const legacy: Partial<CheckoutPreview> = { ...off };
+    delete legacy.taxEnabled;
+    for (const [name, p] of [["taxEnabled false", off], ["taxEnabled absent", legacy]] as const) {
+      it(`${name}: no Tax row, no '+ tax', no 'applicable tax'; the total is what's charged`, () => {
+        const html = renderToStaticMarkup(<SummaryCard plan={pro} interval="monthly" step={2} preview={p as CheckoutPreview} action={null} />);
+        assert.doesNotMatch(html, /summary-tax|\+ tax|applicable tax|Sales tax|>Tax</);
+        assert.match(html, /data-testid="summary-subtotal">\$59</);
+        assert.match(html, /data-testid="summary-discount">−\$5\.90/);
+        assert.match(html, /data-testid="summary-total">\$53\.10</);
+        assert.match(html, /Charged today<\/h4>\$53\.10 today, then \$59 every month from December 10, 2026 until you cancel\./);
+      });
+    }
+    it("with a free trial: $0 today and the first charge without tax wording", () => {
+      const trial = { ...off, trial: { days: 7, endsAt: "2026-11-17T12:00:00.000Z" }, dueToday: 0, firstCharge: { amount: 5310, at: "2026-11-17T12:00:00.000Z" } };
+      const html = renderToStaticMarkup(<SummaryCard plan={pro} interval="monthly" step={2} preview={trial} action={null} />);
+      assert.match(html, /Due today<\/span><span data-testid="summary-total">\$0</);
+      assert.match(html, /First charge<\/h4>\$53\.10 on November 17, 2026, then \$59 every month until you cancel\./);
+      assert.doesNotMatch(html, /summary-tax|\+ tax|applicable tax/);
+    });
+    it("the Pay button doesn't depend on tax: ready = consent + address + card + a preview with consent", () => {
+      const page = src("app/iq/billing/checkout/checkout-page.tsx");
+      const ready = /const ready = canComplete\(\{[^}]*\}\)/.exec(page)?.[0] ?? "";
+      assert.match(ready, /consent/);
+      assert.doesNotMatch(ready, /tax/i);
+      // A tax error stops checkout only when the backend reports it (automatic tax on).
+      assert.match(page, /b\.code === "tax_unavailable"/);
+    });
   });
   it("with a free trial: the trial line, $0 due today, when the trial ends, and the first charge (incl. tax) and date", () => {
     const trial = { ...preview, trial: { days: 7, endsAt: "2026-11-17T12:00:00.000Z" }, dueToday: 0, firstCharge: { amount: 5748, at: "2026-11-17T12:00:00.000Z" } };
