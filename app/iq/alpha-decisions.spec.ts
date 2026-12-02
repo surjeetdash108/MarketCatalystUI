@@ -29,10 +29,10 @@ describe("decision 6: Institutional Accumulation compares one quarter", () => {
 });
 
 describe("decision 7: the target names its source", () => {
-  it("catalyst metric says FMP consensus target", () => {
+  it("catalyst metric says consensus target", () => {
     const a = { ticker: "AI", priceTargetConsensus: 11.25, strongBuy: 1, buy: 1, hold: 1, sell: 0, strongSell: 0, recentGrades: [] } as unknown as AnalystConsensusDoc;
     const s = scoreCompany(stock({ ticker: "AI", price: 9.97, rsRating: 40 }), a, 0)!;
-    assert.match(s.comps.find(x => x.key === "c")!.metric, /FMP consensus target \+13% vs price/);
+    assert.match(s.comps.find(x => x.key === "c")!.metric, /Consensus target \+13% vs price/);
   });
 });
 
