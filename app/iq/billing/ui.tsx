@@ -52,5 +52,14 @@ export function Modal({ title, children, onClose, testId }: { title: string; chi
 }
 
 export const TEST_MODE_BANNER = "TEST MODE — simulated by the fake billing provider. No real card is charged.";
+/**
+ * The staff checkout preview banner, by the build's Stripe mode: a pk_live_
+ * build takes real payments, so the banner must never promise "no real charges".
+ */
+export function previewBannerFor(publishableKey: string): string {
+  return publishableKey.startsWith("pk_live_")
+    ? "Staff preview: live payments. Your card will be charged for real."
+    : "Preview: test mode, no real charges";
+}
 /** Staff checkout preview (CHECKOUT_PREVIEW): shown on every checkout step. */
-export const PREVIEW_BANNER = "Preview: test mode, no real charges";
+export const PREVIEW_BANNER = previewBannerFor(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "");

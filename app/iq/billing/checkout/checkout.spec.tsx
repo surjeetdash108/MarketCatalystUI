@@ -198,8 +198,13 @@ describe("staff checkout preview (CHECKOUT_PREVIEW)", () => {
     assert.match(page, /const preview = ent\?\.staff === true && ent\.checkoutPreview === true;/);
   });
   it("the 'Preview: test mode, no real charges' banner is on every checkout step (verify, step 1, step 2)", async () => {
-    const { PREVIEW_BANNER } = await import("../ui");
-    assert.equal(PREVIEW_BANNER, "Preview: test mode, no real charges");
+    const { PREVIEW_BANNER, previewBannerFor } = await import("../ui");
+    assert.equal(PREVIEW_BANNER, "Preview: test mode, no real charges"); // tests build without a key
+    // A live build takes real payments: the banner must say so, never "no real charges".
+    assert.equal(previewBannerFor("pk_live_abc123"), "Staff preview: live payments. Your card will be charged for real.");
+    assert.doesNotMatch(previewBannerFor("pk_live_abc123"), /no real charges/);
+    assert.equal(previewBannerFor("pk_test_abc123"), "Preview: test mode, no real charges");
+    assert.equal(previewBannerFor(""), "Preview: test mode, no real charges");
     assert.equal(page.match(/\{inPreview && [\s\S]{0,160}?testId="co-preview-banner">\{PREVIEW_BANNER\}/g)?.length, 2);
     assert.match(src("app/iq/billing/billing-pages.tsx"), /ent\?\.checkoutPreview && <Notice tone="warn" testId="success-preview-banner">\{PREVIEW_BANNER\}/);
   });
