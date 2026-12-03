@@ -7,6 +7,7 @@ import { apiGet, apiPost, apiPatch, apiDelete, apiUpload } from "../iq/backend";
 import { buildAdminDataset, fetchAdminBlogs, ADMIN_DATA_KEY, ADMIN_EMAIL } from "./admin-data";
 import type { ConsoleBlogRow } from "./admin-data";
 import { createOpsBridge, isOpsMessage } from "./admin-ops-bridge";
+import { errorBody } from "../iq/billing/api";
 
 /** Backend errors arrive as a JSON body string; show its `message` (e.g. "Pulse needs a header and a body."). */
 function apiErrorText(e: unknown): string {
@@ -333,6 +334,44 @@ export function AdminConsole() {
           keys = null;
         }
         reply({ ok, ...(error ? { error } : {}), ...(rawKey ? { rawKey } : {}), ...(keys ? { keys } : {}) });
+      }
+      /* ── Promo codes ────────────────────────────────────────────────────
+         Generate (MC + percent + 4 letters), deactivate or delete. Every
+         action replies with the fresh list so the table shows the true state. */
+      if (
+        d.type === "admin:promoList" || d.type === "admin:promoGenerate" ||
+        d.type === "admin:promoDeactivate" || d.type === "admin:promoDelete"
+      ) {
+        if (e.source !== iframeRef.current?.contentWindow || e.origin !== window.location.origin) return;
+        const reply = (m: Record<string, unknown>) =>
+          iframeRef.current?.contentWindow?.postMessage({ type: `${d.type}Result`, ...m }, window.location.origin);
+        let ok = true;
+        let error: string | undefined;
+        let code: string | undefined;
+        try {
+          if (d.type === "admin:promoGenerate") {
+            const r = await apiPost<{ created: Array<{ code: string }> }>("/api/admin/billing/promos/generate", {
+              percents: [Number(d.percent)],
+              retirePrevious: false,
+            });
+            code = r.created[0]?.code;
+          } else if (d.type === "admin:promoDeactivate") {
+            await apiPost(`/api/admin/billing/promos/${encodeURIComponent(String(d.id))}/deactivate`);
+          } else if (d.type === "admin:promoDelete") {
+            await apiDelete(`/api/admin/billing/promos/${encodeURIComponent(String(d.id))}`);
+          }
+        } catch (err) {
+          ok = false;
+          error = errorBody(err).message ?? (err as Error).message;
+        }
+        let promos: unknown[] | null = null;
+        try {
+          promos = (await apiGet<{ promos: unknown[] }>("/api/admin/billing/promos")).promos ?? [];
+        } catch (err) {
+          if (ok) error = errorBody(err).message ?? (err as Error).message;
+          if (d.type === "admin:promoList") ok = false;
+        }
+        reply({ ok, ...(error ? { error } : {}), ...(code ? { code } : {}), ...(promos ? { promos } : {}) });
       }
       /* ── User feedback (read-only list) ───────────────────────────────── */
       if (d.type === "admin:feedbackList") {

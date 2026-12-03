@@ -13,12 +13,12 @@ describe("user feedback reaches the admin console", () => {
     const html = read("../../public/admin/console.html");
     assert.match(html, /<div class="nav" data-view="feedback">/);
     assert.match(html, /<th style="width:24%">Email<\/th><th style="width:18%">Date &amp; time<\/th><th>Feedback<\/th>/);
-    assert.match(html, /'mcpkeys','feedback'\]/);
+    assert.match(html, /'mcpkeys','feedback','promos'\]/);
     assert.match(html, /xesc\(f\.text\)/);
     const parent = read("./admin-console.tsx");
     assert.match(parent, /d\.type === "admin:feedbackList"/);
     assert.match(parent, /apiGet<\{ feedback: unknown\[\] \}>\("\/api\/admin\/feedback"\)/);
-    assert.match(read("./[slug]/page.tsx"), /"mcpkeys", "feedback"\]/);
+    assert.match(read("./[slug]/page.tsx"), /"mcpkeys", "feedback", "promos"\]/);
   });
 });
 
