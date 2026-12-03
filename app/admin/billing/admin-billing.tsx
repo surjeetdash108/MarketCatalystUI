@@ -158,6 +158,9 @@ function Subscribers() {
   );
 }
 
+/** Discounts offered by "Generate promo codes" (backend GENERATED_PROMO_PERCENTS). */
+const GENERATED_PERCENTS = ["10", "25", "50", "75", "90", "100"];
+
 function Promos() {
   const [promos, setPromos] = useState<Promo[]>([]);
   const [form, setForm] = useState({ code: "", type: "percent", value: "10", duration: "once", months: "3", plans: [] as string[], intervals: [] as string[], expiresAt: "", maxRedemptions: "", firstTimeOnly: false });
@@ -168,6 +171,21 @@ function Promos() {
     void load();
   }, [load]);
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const [gen, setGen] = useState({ percents: [...GENERATED_PERCENTS] as string[], retirePrevious: true, busy: false, msg: null as string | null });
+  async function generate() {
+    setGen((g) => ({ ...g, busy: true, msg: null }));
+    try {
+      const r = await apiPost<{ created: Promo[]; retired: string[] }>("/api/admin/billing/promos/generate", {
+        percents: gen.percents.map(Number).sort((a, b) => a - b),
+        retirePrevious: gen.retirePrevious,
+      });
+      const made = r.created.map((p) => p.code).join(", ");
+      setGen((g) => ({ ...g, busy: false, msg: `New codes: ${made}${r.retired.length ? `. Retired: ${r.retired.join(", ")}` : ""}.` }));
+      await load();
+    } catch (e) {
+      setGen((g) => ({ ...g, busy: false, msg: errorBody(e).message ?? "Could not generate codes." }));
+    }
+  }
   async function create() {
     setMsg(null);
     try {
@@ -191,6 +209,18 @@ function Promos() {
   }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="promos">
+      <div className="card" data-testid="promo-generate">
+        <div className="card-h"><h3>Generate promo codes</h3></div>
+        <div className="card-b" style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: ".8rem" }}>
+          <div style={{ color: "var(--text-dim-solid)" }}>Creates one new code per discount: MC + percent + 4 random letters (e.g. MC10WXYZ). One-time discount on the first payment, first-time customers only, every plan and billing period.</div>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            {GENERATED_PERCENTS.map((p) => <label key={p}><input type="checkbox" checked={gen.percents.includes(p)} onChange={() => setGen({ ...gen, percents: toggle(gen.percents, p) })} /> {p}%</label>)}
+            <label><input type="checkbox" checked={gen.retirePrevious} onChange={(e) => setGen({ ...gen, retirePrevious: e.target.checked })} /> deactivate the previous MC code for each discount</label>
+            <Button testId="promo-generate-btn" onClick={() => void generate()} disabled={gen.busy || gen.percents.length === 0}>{gen.busy ? "Generating…" : "Generate new codes"}</Button>
+          </div>
+          {gen.msg && <span data-testid="promo-generate-msg">{gen.msg}</span>}
+        </div>
+      </div>
       <div className="card">
         <div className="card-h"><h3>New promo code</h3></div>
         <div className="card-b" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: ".8rem" }}>

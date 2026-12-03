@@ -36,4 +36,10 @@ describe("admin billing v2", () => {
     assert.match(src, /data-testid="sub-credit-balance"/);
     assert.match(src, /Array\.isArray\(i\.lines\)/);
   });
+  it("promos: generate new MC codes for 10/25/50/75/90/100 through the admin API", () => {
+    assert.match(src, /const GENERATED_PERCENTS = \["10", "25", "50", "75", "90", "100"\];/);
+    assert.match(src, /apiPost<\{ created: Promo\[\]; retired: string\[\] \}>\("\/api\/admin\/billing\/promos\/generate", \{/);
+    assert.match(src, /retirePrevious: gen\.retirePrevious/);
+    assert.match(src, /testId="promo-generate-btn"/);
+  });
 });

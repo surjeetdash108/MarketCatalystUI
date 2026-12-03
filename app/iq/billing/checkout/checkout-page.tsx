@@ -103,6 +103,9 @@ export function CheckoutPage() {
       const ent = await refreshEntitlements();
       const preview = ent?.staff === true && ent.checkoutPreview === true;
       if (live) setInPreview(preview);
+      // Staff have every feature and are never billed: no plans or payment form.
+      if (ent?.staff && !preview) return live && setPhase("staff");
+      if (!paidPlansAvailable && !preview) return live && setPhase("soon");
       const s = await billingSummary();
       if (s.interval && s.source !== "launch_trial" && LIVE.includes(s.status)) {
         if (s.planId === intent.planId && s.interval === intent.interval) {
@@ -595,13 +598,8 @@ export function CheckoutPage() {
                         ? "Processing…"
                         : preview?.trial
                           ? "Subscribe"
-                          : `Pay ${money(preview?.dueToday ?? preview?.total ?? plan.prices[interval]?.amount ?? 0)} and start ${plan.name}`}
+                          : `Pay ${money(preview?.dueToday ?? preview?.total ?? plan.prices[interval]?.amount ?? 0)}`}
                     </button>
-                    {!busy && (!payment.ready || !preview?.consent?.version) && (
-                      <div data-testid="co-helper" style={{ fontSize: ".74rem", color: "var(--text-dim-solid)", textAlign: "center", marginTop: 4 }}>
-                        {!payment.ready ? "Complete card details and billing address to continue" : "Loading your order summary…"}
-                      </div>
-                    )}
                   </>
                 )}
               </>

@@ -84,6 +84,17 @@ export function ChoosePlanScreen({
     ...catalogPlans.map((cp) => displayPrice(cp, "annual")?.savingPct ?? 0),
   );
 
+  // Staff have every feature and are never billed: no plan cards to choose from.
+  if (ent?.staff && !ent.checkoutPreview) {
+    return (
+      <div data-testid="choose-plan-staff" className="card" style={{ maxWidth: 620, margin: "0 auto", padding: 20, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ fontSize: "1.05rem", color: "var(--text-hi)" }}><b>Staff</b> · every feature</div>
+        <div style={{ fontSize: ".84rem", color: "var(--text-dim-solid)" }}>Your account has full access to every feature and is never billed. There&apos;s nothing to buy.</div>
+        <Link href="/dashboard" style={{ color: "var(--brand-2)", fontSize: ".84rem" }}>Back to the dashboard</Link>
+      </div>
+    );
+  }
+
   return (
     <div
       data-testid="choose-plan-screen"

@@ -197,6 +197,21 @@ describe("staff checkout preview (CHECKOUT_PREVIEW)", () => {
   it("staff preview flag is captured for test mode", () => {
     assert.match(page, /const preview = ent\?\.staff === true && ent\.checkoutPreview === true;/);
   });
+  it("staff (outside the preview) and launching-soon never see a payment form", () => {
+    assert.match(page, /if \(ent\?\.staff && !preview\) return live && setPhase\("staff"\)/);
+    assert.match(page, /if \(!paidPlansAvailable && !preview\) return live && setPhase\("soon"\)/);
+  });
+  it("Choose plan: staff (outside the preview) get the staff card, not plan cards", () => {
+    const cp = src("app/iq/billing/choose-plan-screen.tsx");
+    assert.match(cp, /if \(ent\?\.staff && !ent\.checkoutPreview\) \{\s*return \(\s*<div data-testid="choose-plan-staff"/);
+    const mp = src("app/iq/screens/manage-plan.tsx");
+    assert.match(mp, /if \(ent\.staff && !ent\.checkoutPreview\) return <StaffPlan \/>;/);
+  });
+  it("the pay button says only the amount, with no helper line under it", () => {
+    assert.match(page, /: `Pay \$\{money\(preview\?\.dueToday \?\? preview\?\.total \?\? plan\.prices\[interval\]\?\.amount \?\? 0\)\}`\}/);
+    assert.doesNotMatch(page, /and start \$\{plan\.name\}/);
+    assert.doesNotMatch(page, /co-helper|Complete card details and billing address|Loading your order summary/);
+  });
   it("the 'Preview: test mode, no real charges' banner is on every checkout step (verify, step 1, step 2)", async () => {
     const { PREVIEW_BANNER, previewBannerFor } = await import("../ui");
     assert.equal(PREVIEW_BANNER, "Preview: test mode, no real charges"); // tests build without a key
