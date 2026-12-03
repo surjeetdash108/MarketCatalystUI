@@ -116,10 +116,10 @@ export function ProfileEditForm() {
         )}
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 20 }}>
-          <button type="button" className="iq-btn-ghost" onClick={() => router.push(SETTINGS_ACCOUNT_HREF)}>
+          <button type="button" className="iq-btn-brand" data-testid="profile-cancel" onClick={() => router.push(SETTINGS_ACCOUNT_HREF)}>
             Cancel
           </button>
-          <button type="button" className="iq-btn-primary" disabled={isSaving} onClick={handleSave}>
+          <button type="button" className="iq-btn-primary" data-testid="profile-save" disabled={isSaving} onClick={handleSave}>
             {isSaving ? "Saving…" : "Save changes"}
           </button>
         </div>

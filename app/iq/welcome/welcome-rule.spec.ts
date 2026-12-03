@@ -24,4 +24,5 @@ test("the modal uses the rule and the new wording", () => {
   assert.match(src, /welcomeDecision\(/);
   assert.match(src, /As a thank-you for being a valued customer, enjoy/);
   assert.doesNotMatch(src, /We value our customers, so we are providing/);
+  assert.doesNotMatch(src, /Strategy Lab<\/span>/);
 });

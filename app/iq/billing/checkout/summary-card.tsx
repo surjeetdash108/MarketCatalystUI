@@ -96,7 +96,7 @@ export function SummaryCard(props: {
           <div className="co-row" style={{ color: "var(--up)" }}><span>Discount{preview.promo ? ` (${preview.promo.code})` : ""}</span><span data-testid="summary-discount">−{money(preview.discount - (preview.credits?.applied ?? 0))}</span></div>
         )}
         {!!preview?.credits?.applied && (
-          <div className="co-row" style={{ color: "var(--up)" }}><span>Market Catalyst credits</span><span data-testid="summary-credits">−{money(preview.credits.applied)}</span></div>
+          <div className="co-row" style={{ color: "var(--up)" }}><span>Credits applied</span><span data-testid="summary-credits">−{money(preview.credits.applied)}</span></div>
         )}
         {taxOn && (
           <div className="co-row">
@@ -110,6 +110,12 @@ export function SummaryCard(props: {
           </div>
         )}
         <div className="co-row total"><span>Due today</span><span data-testid="summary-total">{money(dueToday)}{!trial && taxTodo ? " + tax" : ""}</span></div>
+        {!!preview?.credits?.available && (
+          <div className="co-row" style={{ color: "var(--text-dim-solid)", fontSize: ".8rem" }}>
+            <span>Credits remaining after this payment</span>
+            <span data-testid="summary-credits-left">{money(Math.max(0, preview.credits.available - (preview.credits.applied ?? 0)))}</span>
+          </div>
+        )}
       </div>
       {step === 2 && (
         <>

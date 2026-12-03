@@ -681,7 +681,7 @@ function ReferralCodeBox() {
         <div>
           <div className="st-t">Referred by a friend ✓</div>
           <div className="st-d">
-            {msg?.ok ? msg.text : `Code ${claimed}. You and your friend each get $25 credit after your first payment.`}
+            {msg?.ok ? msg.text : `Code ${claimed}. You get $25 off your first purchase.`}
           </div>
         </div>
       </div>
@@ -714,7 +714,7 @@ function ReferralCodeBox() {
     <form className="st-row" data-testid="settings-referral" onSubmit={apply} style={{ marginTop: 10, flexWrap: "wrap", gap: 10 }}>
       <div style={{ flex: "1 1 260px" }}>
         <div className="st-t">Have a referral code?</div>
-        <div className="st-d">Add the code a friend shared with you. You each get $25 credit after your first payment.</div>
+        <div className="st-d">Add the code a friend shared with you to get $25 off your first purchase.</div>
         {msg && (
           <div data-testid="settings-referral-msg" style={{ fontSize: ".78rem", marginTop: 6, color: msg.ok ? "var(--up)" : "var(--warn, #fbbf24)" }}>{msg.text}</div>
         )}

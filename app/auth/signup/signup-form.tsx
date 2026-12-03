@@ -11,6 +11,7 @@ import {
 } from "firebase/auth";
 import { firebaseAuth, googleAuthProvider } from "../../firebase";
 import { apiPatch, apiPost } from "../../iq/backend";
+import { checkSignupReferral } from "../../iq/billing/api";
 import { claimStoredReferral, forgetReferral, normaliseReferralCode, referralCodeFromSearch, rememberReferral, storedReferral } from "../../iq/billing/referral";
 import {
   InvestorProfile,
@@ -63,11 +64,23 @@ export function SignupForm() {
   // account exists. Only the format is checked here — the server decides.
   const refInput = useRef<HTMLInputElement>(null);
   const [refBad, setRefBad] = useState(false);
+  // A real code (checked on the server): "$25 off on first purchase" under the box.
+  const [refCredit, setRefCredit] = useState<number | null>(null);
+  const refCheck = useRef(0);
   function handleReferralChange(raw: string) {
     const code = normaliseReferralCode(raw);
     if (code) rememberReferral(code);
     else forgetReferral();
     setRefBad(raw.trim() !== "" && !code);
+    setRefCredit(null);
+    const n = ++refCheck.current;
+    if (!code) return;
+    window.setTimeout(() => {
+      if (n !== refCheck.current) return; // typed again since
+      void checkSignupReferral(code)
+        .then((r) => n === refCheck.current && setRefCredit(r.valid ? r.friendCredit : null))
+        .catch(() => undefined);
+    }, 350);
   }
 
   useEffect(() => {
@@ -77,7 +90,10 @@ export function SignupForm() {
     if (refCode) rememberReferral(refCode);
     // Show the code the link brought (or one typed before a page reload).
     const shown = refCode ?? storedReferral();
-    if (shown && refInput.current) refInput.current.value = shown;
+    if (shown && refInput.current) {
+      refInput.current.value = shown;
+      handleReferralChange(shown);
+    }
     const intent = parseSignupParams(window.location.search, ["starter", "pro", "elite"]);
     if (intent) {
       saveIntent(intent);
@@ -212,9 +228,11 @@ export function SignupForm() {
         </>
       )}
 
-      {/* Referral code: above both sign-up options so it applies to Google too. */}
+      {/* Referral code: above both sign-up options so it applies to Google too.
+          Label on the left, a half-width box on the right. */}
       <div style={{ marginBottom: 16 }}>
-        <label style={label} htmlFor="referral-code">Referral code <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>(optional)</span></label>
+        <div data-testid="signup-referral-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <label style={{ ...label, marginBottom: 0 }} htmlFor="referral-code">Referral code <span style={{ textTransform: "none", letterSpacing: 0, fontWeight: 500 }}>(optional)</span></label>
         <input
           ref={refInput}
           id="referral-code" data-testid="signup-referral-input" type="text"
@@ -224,8 +242,14 @@ export function SignupForm() {
           onBlur={() => setFocused("")}
           aria-invalid={refBad}
           aria-describedby={refBad ? "referral-code-hint" : undefined}
-          style={pwInputStyle("ref")}
+          style={{ ...pwInputStyle("ref"), width: "50%", flex: "0 0 50%" }}
         />
+        </div>
+        {refCredit !== null && !refBad && (
+          <div data-testid="signup-referral-ok" style={{ fontSize: ".74rem", color: "var(--brand)", marginTop: 6, textAlign: "right" }}>
+            ${Math.round(refCredit / 100)} off on first purchase
+          </div>
+        )}
         {refBad && (
           <div id="referral-code-hint" style={{ fontSize: ".74rem", color: "var(--warn, #fbbf24)", marginTop: 6 }}>
             That doesn&apos;t look like a referral code (it starts with MC-). You can still sign up and add it later in Settings → Plan.

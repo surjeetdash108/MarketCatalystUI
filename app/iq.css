@@ -1066,7 +1066,11 @@
   color: var(--brand-2);
 }
 
-.planbtn {
+/* `.iq-root button.planbtn` as well: the global `.iq-root button` reset is
+   (0,1,1) and outranks a lone class, which stripped the green fill and border
+   (Settings → Plan showed bare text). */
+.planbtn,
+.iq-root button.planbtn {
   width: 100%;
   padding: 6px 10px;
   border-radius: 99px;
@@ -1084,14 +1088,16 @@
   margin-bottom: 2px;
 }
 
-.planbtn:hover {
+.planbtn:hover,
+.iq-root button.planbtn:hover {
   background: var(--brand);
   color: var(--on-brand);
   border-color: var(--brand);
 }
 
 /* The one action to take (Settings → Plan "See the plans"): filled, not outlined. */
-.planbtn.planbtn-primary {
+.planbtn.planbtn-primary,
+.iq-root button.planbtn.planbtn-primary {
   background: var(--brand);
   color: var(--on-brand);
   font-weight: 700;
@@ -5026,7 +5032,9 @@ table.tbl tr:hover td {
   grid-column: span 2;
 }
 
-.iq-btn-primary {
+/* Prefixed for the same reason as .planbtn (the `.iq-root button` reset). */
+.iq-btn-primary,
+.iq-root button.iq-btn-primary {
   padding: 8px 20px;
   border-radius: var(--r-sm);
   background: var(--brand);
@@ -5039,16 +5047,39 @@ table.tbl tr:hover td {
   transition: opacity .12s;
 }
 
-.iq-btn-primary:hover {
+.iq-btn-primary:hover,
+.iq-root button.iq-btn-primary:hover {
   opacity: .85;
 }
 
-.iq-btn-primary:disabled {
+.iq-btn-primary:disabled,
+.iq-root button.iq-btn-primary:disabled {
   opacity: .45;
   cursor: not-allowed;
 }
 
-.iq-btn-ghost {
+/* The MC tinted green: green text on a green tint with a green line. */
+.iq-btn-brand,
+.iq-root button.iq-btn-brand {
+  padding: 8px 20px;
+  border-radius: var(--r-sm);
+  background: var(--brand-dim);
+  border: 1px solid var(--brand-line);
+  color: var(--brand);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--f-body);
+  transition: background .12s, border-color .12s;
+}
+
+.iq-btn-brand:hover,
+.iq-root button.iq-btn-brand:hover {
+  border-color: var(--brand);
+}
+
+.iq-btn-ghost,
+.iq-root button.iq-btn-ghost {
   padding: 8px 20px;
   border-radius: var(--r-sm);
   background: none;
@@ -5061,7 +5092,8 @@ table.tbl tr:hover td {
   transition: border-color .12s, color .12s;
 }
 
-.iq-btn-ghost:hover {
+.iq-btn-ghost:hover,
+.iq-root button.iq-btn-ghost:hover {
   border-color: var(--border-strong);
   color: var(--text-hi);
 }

@@ -27,7 +27,7 @@ function highlightModules(text: string) {
   const parts = text.split(/(Market Catalyst|Market Desk|Stock Intelligence|Money Flow|Strategy Lab)/g);
   return parts.map((part, idx) => {
     if (part === "Market Catalyst" || part === "Market Desk") {
-      return <span key={idx} style={{ color: "#4ADE80", fontWeight: 700 }}>{part}</span>;
+      return <span key={idx} style={{ color: "var(--brand)", fontWeight: 700 }}>{part}</span>;
     }
     if (part === "Stock Intelligence") {
       return <span key={idx} style={{ color: "#7FA8D0", fontWeight: 700 }}>{part}</span>;
@@ -124,10 +124,10 @@ export function ChoosePlanScreen({
         style={{
           display: "inline-flex",
           gap: 6,
-          background: "rgba(255, 255, 255, 0.05)",
+          background: "var(--surface-2)",
           padding: "4px 6px",
           borderRadius: 99,
-          border: "1px solid rgba(255, 255, 255, 0.1)",
+          border: "1px solid var(--border)",
           marginBottom: 32,
         }}
       >
@@ -141,8 +141,8 @@ export function ChoosePlanScreen({
             fontSize: ".86rem",
             fontWeight: 700,
             cursor: "pointer",
-            background: interval === "monthly" ? "rgba(255, 255, 255, 0.15)" : "transparent",
-            color: interval === "monthly" ? "#ffffff" : "var(--text-dim-solid)",
+            background: interval === "monthly" ? "var(--surface-3)" : "transparent",
+            color: interval === "monthly" ? "var(--text-hi)" : "var(--text-dim-solid)",
             transition: "all 0.2s ease",
           }}
           onClick={() => setInterval("monthly")}
@@ -241,7 +241,7 @@ export function ChoosePlanScreen({
                   ? "2px solid var(--brand, #4ADE80)"
                   : isCurrent
                   ? "2px solid var(--brand-line, rgba(74, 222, 128, 0.35))"
-                  : "1px solid rgba(255, 255, 255, 0.08)",
+                  : "1px solid var(--border)",
                 boxShadow: isHot ? "0 0 32px rgba(74, 222, 128, 0.22)" : "none",
                 position: "relative",
               }}
@@ -261,7 +261,7 @@ export function ChoosePlanScreen({
                     fontWeight: 700,
                     letterSpacing: ".12em",
                     textTransform: "uppercase",
-                    color: "rgba(255, 255, 255, 0.6)",
+                    color: "var(--text-dim-solid)",
                   }}
                 >
                   {p.name.toUpperCase()}
@@ -328,7 +328,7 @@ export function ChoosePlanScreen({
                     style={{
                       fontSize: "1.35rem",
                       fontWeight: 600,
-                      color: "rgba(255, 255, 255, 0.35)",
+                      color: "var(--text-dim-solid)",
                     }}
                   >
                     {wasPrice}
@@ -338,7 +338,7 @@ export function ChoosePlanScreen({
                   style={{
                     fontSize: "2.4rem",
                     fontWeight: 800,
-                    color: "#ffffff",
+                    color: "var(--text-hi)",
                     letterSpacing: "-0.02em",
                     lineHeight: 1,
                   }}
@@ -348,7 +348,7 @@ export function ChoosePlanScreen({
                     style={{
                       fontSize: ".84rem",
                       fontWeight: 500,
-                      color: "rgba(255, 255, 255, 0.5)",
+                      color: "var(--text-dim-solid)",
                       marginLeft: 4,
                     }}
                   >
@@ -361,7 +361,7 @@ export function ChoosePlanScreen({
               <div
                 style={{
                   fontSize: ".78rem",
-                  color: "rgba(255, 255, 255, 0.6)",
+                  color: "var(--text-dim-solid)",
                   marginBottom: 16,
                   display: "flex",
                   alignItems: "center",
@@ -381,7 +381,7 @@ export function ChoosePlanScreen({
                 style={{
                   margin: "0 0 20px",
                   fontSize: ".86rem",
-                  color: "rgba(255, 255, 255, 0.75)",
+                  color: "var(--text)",
                   lineHeight: 1.5,
                   minHeight: 42,
                 }}
@@ -407,7 +407,7 @@ export function ChoosePlanScreen({
                       gap: 10,
                       alignItems: "flex-start",
                       fontSize: ".84rem",
-                      color: "rgba(255, 255, 255, 0.9)",
+                      color: "var(--text-hi)",
                       lineHeight: 1.45,
                     }}
                   >
@@ -438,9 +438,9 @@ export function ChoosePlanScreen({
                     textAlign: "center",
                     padding: "13px 20px",
                     borderRadius: 10,
-                    background: "rgba(255, 255, 255, 0.05)",
-                    color: "var(--text-dim-solid, rgba(255, 255, 255, 0.4))",
-                    border: "1px solid rgba(255, 255, 255, 0.1)",
+                    background: "var(--surface-2)",
+                    color: "var(--text-dim-solid)",
+                    border: "1px solid var(--border)",
                     fontSize: ".9rem",
                     fontWeight: 800,
                     cursor: "not-allowed",
@@ -464,9 +464,9 @@ export function ChoosePlanScreen({
                     textAlign: "center",
                     padding: "13px 20px",
                     borderRadius: 10,
-                    background: (isHot || isUpgrade) ? "var(--brand, #4ADE80)" : "rgba(255, 255, 255, 0.08)",
-                    color: (isHot || isUpgrade) ? "var(--on-brand, #07080A)" : "#ffffff",
-                    border: (isHot || isUpgrade) ? "none" : "1px solid rgba(255, 255, 255, 0.12)",
+                    background: (isHot || isUpgrade) ? "var(--brand, #4ADE80)" : "var(--surface-3)",
+                    color: (isHot || isUpgrade) ? "var(--on-brand, #07080A)" : "var(--text-hi)",
+                    border: (isHot || isUpgrade) ? "none" : "1px solid var(--border)",
                     fontSize: ".9rem",
                     fontWeight: 800,
                     textDecoration: "none",

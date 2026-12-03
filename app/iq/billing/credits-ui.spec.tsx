@@ -15,7 +15,7 @@ describe("Market Catalyst credits on payment screens", () => {
 
   it("the 'use my credits' choice is unticked unless chosen, and hidden with no credits or nothing to pay", () => {
     const off = renderToStaticMarkup(<UseCreditsChoice available={5000} charge={3000} checked={false} onChange={() => {}} money={money} appliesTo="today's payment" />);
-    assert.match(off, /Use my Market Catalyst credits \(\$50\.00 available\)/);
+    assert.match(off, /Use my credits \(\$50\.00 available\)/);
     assert.doesNotMatch(off, /checked=""/);
     const on = renderToStaticMarkup(<UseCreditsChoice available={5000} charge={3000} checked onChange={() => {}} money={money} appliesTo="today's payment" />);
     assert.match(on, /\$30\.00 comes off today&#x27;s payment/);

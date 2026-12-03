@@ -98,6 +98,10 @@ export interface SignupPromoResponse {
 export const checkSignupPromo = (body: { code: string; planId: string; interval: BillingInterval }) =>
   apiPost<SignupPromoResponse>("/api/billing/signup/promo", body);
 
+/** Signup page (signed out): is this a real referral code? Never says who owns it. */
+export type SignupReferralCheck = { valid: true; code: string; friendCredit: number; currency: string } | { valid: false };
+export const checkSignupReferral = (code: string) => apiPost<SignupReferralCheck>("/api/billing/signup/referral", { code });
+
 export interface ChangeBreakdown {
   fromPlanName: string;
   toPlanName: string;
@@ -226,6 +230,10 @@ export interface InvoiceRow {
   currency: string;
   discountAmount: number;
   creditApplied: number;
+  /** Market Catalyst credits used on this payment. */
+  creditDiscount?: number;
+  /** The promo or referral code used at checkout. */
+  promoCode?: string | null;
   amountRefunded: number;
   lines?: InvoiceLine[] | null;
   status: string;
@@ -245,6 +253,8 @@ export interface TimelineEntry {
   currency: string | null;
   planId: string | null;
   invoiceId: string | null;
+  /** The code or credits used ("MC25ABCD", "Credits $25.00"), else null. */
+  coupon?: string | null;
 }
 export const listTimeline = () => apiGet<{ entries: TimelineEntry[] }>("/api/billing/timeline").then((r) => r.entries);
 export const listHistory = () => apiGet<{ history: HistoryRow[] }>("/api/billing/history").then((r) => r.history);

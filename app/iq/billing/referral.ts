@@ -2,8 +2,8 @@
  * Referral links: /referral?code=MC-XXXX keeps the code on this device and
  * sends the friend to sign up (not checkout). Once the account exists, the
  * code is claimed on the server (POST /api/billing/referral/claim), which
- * links the friend to the referrer; both get $25 credit after the friend's
- * first payment. Pure helpers + storage; the claim call is passed in.
+ * links the friend to the referrer and gives the friend $25 of credits for
+ * their first purchase; the referrer gets $25 after the friend's first payment. Pure helpers + storage; the claim call is passed in.
  */
 export const REF_KEY = "mc_ref_code";
 const CODE_RE = /^MC-[A-Z0-9]{4,16}$/;
@@ -103,7 +103,7 @@ export function referralResultMessage(code: string, outcome: string): { ok: bool
   switch (outcome) {
     case "claimed":
     case "already_claimed":
-      return { ok: true, text: `Referral code ${code} applied. You and your friend each get $25 credit after your first payment.` };
+      return { ok: true, text: `Referral code ${code} applied. You get $25 off your first purchase.` };
     case "self_referral":
       return { ok: false, text: `${code} is your own referral code, so it can't be applied.` };
     case "not_first_time":

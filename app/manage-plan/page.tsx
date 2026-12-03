@@ -9,8 +9,11 @@ import { ProfileMenu } from "../iq/profile-menu";
 import { firebaseAuth } from "../firebase";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { parsePlanParams, saveIntent } from "../iq/billing/plan-intent";
+import { useStoredTheme } from "../iq/theme/use-stored-theme";
 
 export default function ManagePlanPage() {
+  // Follows the app's light / dark choice (was always dark).
+  const theme = useStoredTheme();
   const [authState, setAuthState] = useState<{ checked: boolean; user: User | null }>({
     checked: false,
     user: null,
@@ -42,7 +45,7 @@ export default function ManagePlanPage() {
   return (
     <div
       className="iq-root manage-plan-page"
-      data-theme="dark"
+      data-theme={theme}
       style={{
         minHeight: "100vh",
         height: "auto",
@@ -59,8 +62,8 @@ export default function ManagePlanPage() {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "16px 24px",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-          background: "rgba(10, 14, 18, 0.85)",
+          borderBottom: "1px solid var(--border-soft)",
+          background: "var(--surface-glass)",
           backdropFilter: "blur(12px)",
           position: "sticky",
           top: 0,
@@ -95,8 +98,8 @@ export default function ManagePlanPage() {
               alignItems: "center",
               justifyContent: "center",
               color: "var(--text-dim-solid, #8a96a3)",
-              background: "rgba(255, 255, 255, 0.04)",
-              border: "1px solid rgba(255, 255, 255, 0.08)",
+              background: "var(--surface-2)",
+              border: "1px solid var(--border)",
               textDecoration: "none",
               fontSize: ".88rem",
             }}
@@ -114,7 +117,7 @@ export default function ManagePlanPage() {
                 display: "inline-block",
                 width: 28,
                 height: 28,
-                border: "2px solid rgba(255,255,255,0.15)",
+                border: "2px solid var(--border)",
                 borderTopColor: "var(--brand, #22c55e)",
                 borderRadius: "50%",
                 animation: "spin 0.8s linear infinite",
@@ -129,8 +132,8 @@ export default function ManagePlanPage() {
           <div>
             <div
               style={{
-                background: "rgba(34, 197, 94, 0.08)",
-                border: "1px solid rgba(34, 197, 94, 0.25)",
+                background: "var(--brand-dim)",
+                border: "1px solid var(--brand-line)",
                 borderRadius: 12,
                 padding: "14px 20px",
                 marginBottom: 28,
@@ -148,7 +151,7 @@ export default function ManagePlanPage() {
                 href="/auth/login?redirect=/manage-plan"
                 style={{
                   background: "var(--brand, #22c55e)",
-                  color: "#000",
+                  color: "var(--on-brand)",
                   fontWeight: 700,
                   fontSize: ".82rem",
                   padding: "8px 18px",

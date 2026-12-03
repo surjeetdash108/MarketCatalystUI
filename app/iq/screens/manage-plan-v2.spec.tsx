@@ -29,9 +29,10 @@ describe("Manage Plan v2", () => {
     assert.equal(REFUND_POLICY.enabled, false);
   });
   it("renames: Credits available, Update payment method, Purchase history, Switch to <plan>, thank-you after the offer", () => {
-    assert.match(mp, />Credits available: \{formatMoney\(summary\.creditBalance/);
+    assert.match(mp, /label: "Credits available"/);
+    assert.match(mp, /label: "Account credit", value: money\(summary\.creditBalance\)/);
     assert.doesNotMatch(mp, /used automatically on your next invoice\)|Update card<|Plan history<|Upgrade to \$\{|Downgrade to \$\{|"Discount applied"/);
-    assert.match(mp, />Update payment method</);
+    assert.match(mp, /label: "Update payment method"/);
     assert.match(mp, /<h3>Purchase history<\/h3>/);
     assert.match(mp, /label = `Switch to \$\{p\.name\}`;/);
     // The thank-you repeats exactly what the member accepted (monthly 50% or annual 11 months).

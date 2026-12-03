@@ -26,13 +26,14 @@ export function EmailCodeStep({ onVerified, title = "Verify your email" }: { onV
     return () => window.clearTimeout(t);
   }, [cooldown]);
 
-  const send = useCallback(async () => {
+  const send = useCallback(async (resend = false) => {
     setMessage(null);
     try {
       const r = await sendEmailCode();
       if (r.alreadyVerified) return onVerified();
       setCooldown(r.resendInSeconds ?? 60);
-      setMessage({ tone: "info", text: "We sent a 6-digit code. It expires in 10 minutes." });
+      // The first send is covered by the line above the input.
+      if (resend) setMessage({ tone: "info", text: "OTP resent, expires in 10 min." });
     } catch (err) {
       const e = errorBody(err) as { code?: string; message?: string; retryAfterSeconds?: number };
       if (e.code === "resend_cooldown") setCooldown(e.retryAfterSeconds ?? 60);
@@ -74,7 +75,7 @@ export function EmailCodeStep({ onVerified, title = "Verify your email" }: { onV
     <div data-testid="email-code-step" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <h2 style={{ margin: 0, color: "var(--text-hi)", fontSize: "1.25rem" }}>{title}</h2>
       <p style={{ margin: 0, color: "var(--text-dim-solid)", fontSize: ".86rem", lineHeight: 1.5 }}>
-        Enter the 6-digit code we emailed{email ? <> to <b style={{ color: "var(--text)" }}>{email}</b></> : null}. You need a verified email before you can buy a plan.
+        We sent an email{email ? <> to <b style={{ color: "var(--text)" }}>{email}</b></> : null}. OTP expires in 10 min.
       </p>
       <input
         data-testid="email-code-input"
@@ -91,7 +92,7 @@ export function EmailCodeStep({ onVerified, title = "Verify your email" }: { onV
       {message && <Notice tone={message.tone} testId="email-code-message">{message.text}</Notice>}
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <Button testId="email-code-verify" disabled={busy || code.length !== 6} onClick={() => void verify()}>Verify</Button>
-        <Button testId="email-code-resend" kind="secondary" disabled={cooldown > 0} onClick={() => void send()}>
+        <Button testId="email-code-resend" kind="secondary" disabled={cooldown > 0} onClick={() => void send(true)}>
           {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
         </Button>
       </div>

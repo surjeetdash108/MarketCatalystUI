@@ -8,7 +8,8 @@ import { claimStoredReferral, referralCodeFromSearch, rememberReferral } from ".
 /**
  * A referral link: keep the code and send the friend to create an account
  * (never straight to checkout). The code is claimed once the account exists;
- * both get $25 credit after the friend's first payment.
+ * the friend gets $25 of credits for their first purchase; the referrer gets
+ * $25 credit after the friend's first payment.
  */
 export default function ReferralRedirectPage() {
   useEffect(() => {

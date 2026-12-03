@@ -34,6 +34,8 @@ export function BillingSuccess() {
   const isPlanChange = ["upgraded", "upgrade"].includes(qs("session") ?? "");
   const [change, setChange] = useState<PlanChangeSummary | null>(null);
   const [view, setView] = useState<{ phase: "waiting" | "active" | "slow" | "error"; planId?: string }>({ phase: "waiting" });
+  // Nothing charged ($0 today): no "Payment received".
+  const charged = isPlanChange ? (change?.chargedNow ?? 1) > 0 : qs("paid") !== "0";
   useEffect(() => {
     const session = qs("session");
     if (!session) {
@@ -111,7 +113,7 @@ export function BillingSuccess() {
             {view.phase === "waiting" && (
               <div data-testid="success-waiting" style={{ color: "var(--text-dim-solid)", fontSize: "1rem", padding: "20px 0" }}>
                 <div style={{ fontSize: "2rem", marginBottom: 12 }}>⚡</div>
-                Payment received. Activating your plan…
+                {charged ? "Payment received, Activating your plan…" : "Activating your plan…"}
               </div>
             )}
 
@@ -160,7 +162,7 @@ export function BillingSuccess() {
 
             {view.phase === "slow" && (
               <Notice tone="warn">
-                Payment received; activation is taking slightly longer than usual. We&apos;ll email you when it&apos;s ready — refresh this page in a minute.
+                {charged ? "Payment received; activation" : "Activation"} is taking slightly longer than usual. We&apos;ll email you when it&apos;s ready — refresh this page in a minute.
               </Notice>
             )}
 

@@ -159,12 +159,7 @@ export function WelcomeFeedbackModals() {
                 lineHeight: 1.6,
               }}
             >
-              As a thank-you for being a valued customer, enjoy <b>7 days of complimentary, unlimited access</b> to{" "}
-              <span style={{ color: "#4ade80", fontWeight: 700 }}>MarketCatalyst</span>,{" "}
-              <span style={{ color: "#7fa8d0", fontWeight: 700 }}>Stock Intelligence</span>,{" "}
-              <span style={{ color: "#e0bb5e", fontWeight: 700 }}>Money Flow</span>,{" "}
-              <span style={{ color: "#8b7cf6", fontWeight: 700 }}>Alpha Signals</span> and{" "}
-              <span style={{ color: "#c9a24a", fontWeight: 700 }}>Strategy Lab</span>.
+              As a thank-you for being a valued customer, enjoy <b>7 days of complimentary unlimited access</b>.
             </p>
 
             {refMsg && (

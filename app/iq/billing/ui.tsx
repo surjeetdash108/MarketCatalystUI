@@ -10,13 +10,19 @@ export const pill = (active: boolean): CSSProperties => ({
   color: active ? "var(--brand-2)" : "var(--text)",
 });
 
-export function Button({ children, onClick, kind = "primary", disabled, testId, style }: { children: ReactNode; onClick?: () => void; kind?: "primary" | "secondary" | "danger"; disabled?: boolean; testId?: string; style?: CSSProperties }) {
+/**
+ * primary: solid green, text in --on-brand (black in dark mode, off-white on
+ * the dark green of light mode). brand: the MC tinted green (green text on a
+ * green tint with a green line), used for everyday account actions.
+ */
+export function Button({ children, onClick, kind = "primary", disabled, testId, style }: { children: ReactNode; onClick?: () => void; kind?: "primary" | "brand" | "secondary" | "danger"; disabled?: boolean; testId?: string; style?: CSSProperties }) {
   const base: CSSProperties = {
     padding: "9px 18px", borderRadius: 99, fontSize: ".82rem", fontWeight: 700, cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.55 : 1, border: "1px solid transparent", fontFamily: "var(--f-body)",
   };
   const kinds: Record<string, CSSProperties> = {
-    primary: { background: "var(--brand)", color: "#fff" },
+    primary: { background: "var(--brand)", color: "var(--on-brand)" },
+    brand: { background: "var(--brand-dim)", color: "var(--brand)", borderColor: "var(--brand-line)" },
     secondary: { background: "var(--surface-2)", color: "var(--text)", borderColor: "var(--border)" },
     danger: { background: "var(--surface-2)", color: "var(--down)", borderColor: "var(--down)" },
   };

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { TermsContent } from "./terms-content";
 import { PrivacyContent } from "./privacy-content";
+import { LEGAL_UPDATED } from "./legal-entity";
 import "./legal-modal.css";
 
 interface LegalModalProps {
@@ -68,7 +69,8 @@ export function LegalModal({ type, onClose }: LegalModalProps) {
               style={{ display: "block", height: 22, width: "auto", flexShrink: 0 }}
             />
             <span>{isTerms ? "Terms of Service" : "Privacy Policy"}</span>
-            <span className="legal-modal-badge">Oct 22, 2026</span>
+            {/* Same date as "Last Updated" on the page (one constant for both). */}
+            <span className="legal-modal-badge">{LEGAL_UPDATED}</span>
           </div>
 
           <button

@@ -34,8 +34,9 @@ test("success: 'Congratulations! Your <plan> plan is activated'", () => {
   assert.match(success, /plan is activated`/);
 });
 
-test("trial line: 'Free trial until <date>. Cancel for free in your trial period.'", () => {
-  assert.match(manage, /Free trial until \{longDate\(summary\.currentPeriodEnd\)\}\. Cancel for free in your trial period\./);
+test("trial: Manage Plan shows 'Trial ends' / 'First charge'; Settings says 'Cancel for free in your trial period.'", () => {
+  assert.match(manage, /label: trialing \? "Trial ends" : "Renews on"/);
+  assert.match(manage, /label: trialing \? "First charge" : "Next charge"/);
   assert.match(settings, /Cancel for free in your trial period\./);
   assert.doesNotMatch(manage + settings, /Your first charge is on that date/);
 });

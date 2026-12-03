@@ -19,8 +19,8 @@ export const REFERRAL_STEPS: Array<{
     step: 2,
     icon: "gift",
     title: "They get ",
-    highlight: "$25 credit",
-    body: "After their first payment for Starter, Pro or Elite, $25 comes off their next bill.",
+    highlight: "$25 off",
+    body: "$25 comes off their first purchase of Starter, Pro or Elite.",
     footnote: "New customers only.",
   },
   {

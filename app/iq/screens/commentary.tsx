@@ -25,12 +25,12 @@ import { pageWindow } from "../paging";
 
 const TABS = ["Live", "Premarket", "After Hours", "My names", "Macro"];
 
-// Selected-tab styling — the app's active-pill language (brand fill + white),
+// Selected-tab styling — the app's active-pill language (brand fill + --on-brand text: black in dark mode),
 // shared by BOTH the primary News/Announcement tabs and the inner sub-tabs so
 // the selection colour is identical at every level.
 const SEL_TAB = {
   background: "var(--brand)",
-  color: "#fff",
+  color: "var(--on-brand)",
   boxShadow: "0 1px 8px -2px rgba(0,0,0,.5)",
 } as const;
 

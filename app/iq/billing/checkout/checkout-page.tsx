@@ -58,8 +58,9 @@ export function CheckoutPage() {
   const [promoError, setPromoError] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentFormValue>({ ready: false, address: null });
   const [consent, setConsent] = useState(false);
-  // Market Catalyst credits: opt-in only; never applied on their own.
-  const [useCredits, setUseCredits] = useState(false);
+  // Market Catalyst credits (e.g. a referral's $25): used automatically on
+  // this payment ($39 − $25 = $14 today); the box lets the buyer keep them.
+  const [useCredits, setUseCredits] = useState(true);
   const [warnLeftover, setWarnLeftover] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,7 +192,10 @@ export function CheckoutPage() {
         /* ignore */
       }
       saveIntent(null);
-      window.location.href = `/billing/success?session=${encodeURIComponent(sessionId)}`;
+      // paid=0 when nothing is charged today (100% code, credits, trial): the
+      // success page then says "Activating your plan" without "Payment received".
+      const charged = (preview?.dueToday ?? preview?.total ?? 1) > 0;
+      window.location.href = `/billing/success?session=${encodeURIComponent(sessionId)}${charged ? "" : "&paid=0"}`;
       return;
     }
     if (r.status === "requires_action") {

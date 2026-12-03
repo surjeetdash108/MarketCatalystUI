@@ -175,7 +175,7 @@ export default function ReferAFriendPage() {
               lineHeight: 1.6,
             }}
           >
-            Share your referral link with fellow traders. When a friend signs up with it and their first payment goes through, you each get $25 account credit, used automatically on your next bill.
+            Share your referral link with fellow traders. When a friend signs up with it, they get $25 off their first purchase. Once their first payment goes through, you get $25 account credit, used automatically on your next bill.
           </p>
 
           {ref.state === "ready" ? (

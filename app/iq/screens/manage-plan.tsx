@@ -46,7 +46,7 @@ export function ManagePlanScreen() {
               display: "inline-block",
               width: 24,
               height: 24,
-              border: "2px solid rgba(255,255,255,0.15)",
+              border: "2px solid var(--border)",
               borderTopColor: "var(--brand, #22c55e)",
               borderRadius: "50%",
               animation: "spin 0.8s linear infinite",
@@ -129,7 +129,7 @@ export function BillingScreen({ preview = false }: { preview?: boolean } = {}) {
             display: "inline-block",
             width: 24,
             height: 24,
-            border: "2px solid rgba(255,255,255,0.15)",
+            border: "2px solid var(--border)",
             borderTopColor: "var(--brand, #22c55e)",
             borderRadius: "50%",
             animation: "spin 0.8s linear infinite",
@@ -211,58 +211,19 @@ export function BillingScreen({ preview = false }: { preview?: boolean } = {}) {
           <div className="page-sub">Your plan, billing and invoices</div>
         </div>
       </div>
-      <div className="dash" data-testid="billing-screen" style={{ maxWidth: 980, gap: 14, gridTemplateColumns: "1fr" }}>
+      <div className="dash" data-testid="billing-screen" style={{ maxWidth: 1078, width: "100%", margin: "0 auto", gap: 14, gridTemplateColumns: "1fr" }}>
         {preview && <div className="col-12"><Notice tone="warn" testId="billing-preview-banner">{PREVIEW_BANNER}</Notice></div>}
-        <div className="card col-12">
-          <div className="card-h"><h3>Current plan</h3></div>
-          <div className="card-b" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div data-testid="current-plan" style={{ fontSize: "1.05rem", color: "var(--text-hi)" }}>
-              <b>{subscribed ? summary.planName : "No plan"}</b>
-              {subscribed && summary.interval ? (summary.interval === "annual" ? " · Annual" : " · Monthly") : ""}
-              {summary.source === "launch_trial" ? " · launch trial" : ""}
-            </div>
-            {!subscribed && (
-              <p style={{ margin: 0, fontSize: ".86rem", color: "var(--text-dim-solid)" }}>
-                You do not have an active paid subscription. Select a plan below to get full access.
-              </p>
-            )}
-            {summary.creditBalance > 0 && (
-              <div data-testid="credit-balance" style={{ fontSize: ".88rem", color: "var(--text)" }}>Credits available: {formatMoney(summary.creditBalance, summary.nextCharge?.currency ?? "USD")}</div>
-            )}
-            {subscribed && summary.status === "TRIALING" && summary.currentPeriodEnd && !summary.endsAt && (
-              <Notice testId="trial-active">Free trial until {longDate(summary.currentPeriodEnd)}. Cancel for free in your trial period.</Notice>
-            )}
-            {summary.renewsAt && <div data-testid="renews">Renews on {longDate(summary.renewsAt)}{summary.nextCharge ? ` for ${formatMoney(summary.nextCharge.amount, summary.nextCharge.currency)}` : ""}.</div>}
-            {summary.endsAt && <Notice tone="warn" testId="ends">Your plan ends on {longDate(summary.endsAt)}. You keep full access until then.</Notice>}
-            {summary.source === "launch_trial" && summary.currentPeriodEnd && <Notice testId="trial">You have complimentary {summary.planName} until {longDate(summary.currentPeriodEnd)}. Choose a plan to keep it.</Notice>}
-            {summary.inGrace && <Notice tone="error" testId="grace">Your last payment failed. You keep access until {longDate(summary.graceEndsAt)} while we retry — update your card to avoid losing it.</Notice>}
-            {summary.scheduledChange && (
-              <Notice testId="scheduled">
-                Changing to <b>{plans.find((p) => p.id === summary.scheduledChange?.planId)?.name ?? summary.scheduledChange.planId}</b> ({summary.scheduledChange.interval}) on {longDate(summary.scheduledChange.effectiveAt)}.{" "}
-                <Button kind="secondary" testId="keep-plan" onClick={() => void run(() => keepCurrentPlan()).then((r) => r && afterChange("Plan kept", `You stay on ${current?.name}.`))}>Keep my current plan</Button>
-              </Notice>
-            )}
-            {!!summary.credits?.balance && (
-              <div data-testid="mc-credits" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-                <span>
-                  Market Catalyst credits: <b>{formatMoney(summary.credits.balance, summary.credits.currency)}</b>
-                  {summary.credits.pending > 0 && ` (${formatMoney(summary.credits.pending, summary.credits.currency)} set to come off your next payment)`}
-                </span>
-                {subscribed && !summary.cancelAtPeriodEnd && summary.credits.usable && summary.credits.available > 0 && summary.credits.pending === 0 && (
-                  <Button kind="secondary" testId="use-credits-next" onClick={() => void spendCreditsNext()} disabled={busy}>
-                    Use on my next payment
-                  </Button>
-                )}
-              </div>
-            )}
-            {summary.discount && <div data-testid="discount">Discount: {summary.discount.source === "retention" ? "Retention offer" : summary.discount.code} — {summary.discount.description}{summary.discount.endsAt ? ` (until ${longDate(summary.discount.endsAt)})` : ""}</div>}
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {subscribed && !summary.cancelAtPeriodEnd && <Button kind="danger" testId="cancel" onClick={() => void startCancel()} disabled={busy}>Cancel subscription</Button>}
-              {subscribed && summary.cancelAtPeriodEnd && <Button testId="resume" onClick={() => void run(() => resumePlan()).then((r) => r && afterChange("Plan resumed", `Your plan renews on ${longDate(r.renewsAt)}.`))}>Resume subscription</Button>}
-              {subscribed && summary.hasBillingAccount && <Button kind="secondary" testId="update-card" onClick={() => void run(() => openPortal()).then((r) => r && (window.location.href = r.url))}>Update payment method</Button>}
-            </div>
-          </div>
-        </div>
+        <CurrentPlanCard
+          summary={summary}
+          subscribed={subscribed}
+          busy={busy}
+          scheduledName={summary.scheduledChange ? (plans.find((p) => p.id === summary.scheduledChange?.planId)?.name ?? summary.scheduledChange.planId) : null}
+          onCancel={() => void startCancel()}
+          onResume={() => void run(() => resumePlan()).then((r) => r && afterChange("Plan resumed", `Your plan renews on ${longDate(r.renewsAt)}.`))}
+          onUpdateCard={() => void run(() => openPortal()).then((r) => r && (window.location.href = r.url))}
+          onKeepPlan={() => void run(() => keepCurrentPlan()).then((r) => r && afterChange("Plan kept", `You stay on ${current?.name}.`))}
+          onUseCredits={() => void spendCreditsNext()}
+        />
 
         {error && <Notice tone="error" testId="billing-error">{error}</Notice>}
 
@@ -272,9 +233,9 @@ export function BillingScreen({ preview = false }: { preview?: boolean } = {}) {
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                   <span style={{ fontSize: "1.2rem" }}>🎁</span>
-                  <h4 style={{ margin: 0, color: "#fff", fontSize: "1rem", fontWeight: 700 }}>Refer a Friend &amp; Earn Referral Credits</h4>
+                  <h4 style={{ margin: 0, color: "var(--text-hi)", fontSize: "1rem", fontWeight: 700 }}>Refer a Friend &amp; Earn Referral Credits</h4>
                 </div>
-                <p style={{ margin: 0, fontSize: ".84rem", color: "rgba(255, 255, 255, 0.7)" }}>
+                <p style={{ margin: 0, fontSize: ".84rem", color: "var(--text)" }}>
                   Give your friends credits off their subscription and get credits automatically deducted from your next monthly renewal.
                 </p>
               </div>
@@ -385,7 +346,7 @@ export function BillingScreen({ preview = false }: { preview?: boolean } = {}) {
                     <tr>
                       <th style={{ textAlign: "left" }}>Date &amp; time</th>
                       <th style={{ textAlign: "left" }}>What happened</th>
-                      <th style={{ textAlign: "left" }}>Details</th>
+                      <th style={{ textAlign: "left" }}>Coupon applied</th>
                       <th style={{ textAlign: "right" }}>Amount</th>
                     </tr>
                   </thead>
@@ -394,9 +355,10 @@ export function BillingScreen({ preview = false }: { preview?: boolean } = {}) {
                       <tr key={`${e.at}-${idx}`} data-testid={`history-row-${e.kind}`}>
                         <td style={{ whiteSpace: "nowrap" }}>{dateTime(e.at)}</td>
                         <td style={{ color: "var(--text-hi)", fontWeight: 600 }}>{e.title}</td>
-                        <td style={{ color: "var(--text-dim-solid)" }}>{e.detail ?? ""}</td>
+                        <td data-testid="history-coupon" style={{ color: e.coupon ? "var(--brand)" : "var(--text-dim-solid)", fontFamily: e.coupon ? "var(--f-mono, monospace)" : undefined }}>{e.coupon ?? "—"}</td>
                         <td style={{ textAlign: "right", whiteSpace: "nowrap", color: e.amount != null && e.amount < 0 ? "var(--up)" : "var(--text)" }}>
-                          {e.amount == null ? "" : e.amount < 0 ? `−${formatMoney(-e.amount, e.currency ?? "USD")}` : formatMoney(e.amount, e.currency ?? "USD")}
+                          {/* Nothing charged: shows zero. */}
+                          {e.amount != null && e.amount < 0 ? `−${formatMoney(-e.amount, e.currency ?? "USD")}` : formatMoney(e.amount ?? 0, e.currency ?? "USD")}
                         </td>
                       </tr>
                     ))}
@@ -438,6 +400,133 @@ export function BillingScreen({ preview = false }: { preview?: boolean } = {}) {
         </Modal>
       )}
     </>
+  );
+}
+
+/** Status of the current plan, for the badge on the Current plan card. */
+export function planBadge(summary: Pick<BillingSummary, "status" | "cancelAtPeriodEnd" | "inGrace" | "source">, subscribed: boolean): string | null {
+  if (summary.source === "launch_trial") return "Complimentary";
+  if (!subscribed) return null;
+  if (summary.cancelAtPeriodEnd) return "Cancelled";
+  if (summary.inGrace || summary.status === "PAST_DUE") return "Payment failed";
+  if (summary.status === "TRIALING") return "Free trial";
+  return "Active";
+}
+
+/**
+ * Current plan: label, plan · cadence, a status badge, the dates and the next
+ * charge as label / value rows, then the actions (all in the MC tinted green;
+ * cancelling is never shown as a warning colour).
+ */
+function CurrentPlanCard({
+  summary,
+  subscribed,
+  busy,
+  scheduledName,
+  onCancel,
+  onResume,
+  onUpdateCard,
+  onKeepPlan,
+  onUseCredits,
+}: {
+  summary: BillingSummary;
+  subscribed: boolean;
+  busy: boolean;
+  scheduledName: string | null;
+  onCancel: () => void;
+  onResume: () => void;
+  onUpdateCard: () => void;
+  onKeepPlan: () => void;
+  onUseCredits: () => void;
+}) {
+  const badge = planBadge(summary, subscribed);
+  const trialing = subscribed && summary.status === "TRIALING";
+  const money = (n: number, c?: string) => formatMoney(n, c ?? summary.nextCharge?.currency ?? "USD");
+  const rows: Array<{ label: string; value: string; testId: string }> = [];
+  if (subscribed && summary.cancelAtPeriodEnd) {
+    const until = summary.endsAt ?? summary.currentPeriodEnd;
+    if (until) rows.push({ label: trialing ? "Trial ends" : "Access until", value: longDate(until), testId: "row-access-until" });
+    rows.push({ label: "Next charge", value: "None, you won't be charged", testId: "row-next-charge" });
+  } else if (subscribed) {
+    const when = trialing ? summary.currentPeriodEnd : (summary.renewsAt ?? summary.currentPeriodEnd);
+    if (when) rows.push({ label: trialing ? "Trial ends" : "Renews on", value: longDate(when), testId: trialing ? "row-trial-ends" : "row-renews" });
+    if (summary.nextCharge) rows.push({ label: trialing ? "First charge" : "Next charge", value: money(summary.nextCharge.amount, summary.nextCharge.currency), testId: "row-next-charge" });
+  } else if (summary.source === "launch_trial" && summary.currentPeriodEnd) {
+    rows.push({ label: "Complimentary until", value: longDate(summary.currentPeriodEnd), testId: "row-trial-ends" });
+  }
+  // Market Catalyst credits (a referral credit shows here before the first plan).
+  const credits = summary.credits;
+  if (credits && credits.balance > 0) {
+    rows.push({
+      label: "Credits available",
+      value: `${money(credits.available, credits.currency)}${credits.pending > 0 ? ` (${money(credits.pending, credits.currency)} set for your next payment)` : ""}`,
+      testId: "row-credits",
+    });
+  }
+  if (summary.creditBalance > 0) rows.push({ label: "Account credit", value: money(summary.creditBalance), testId: "row-account-credit" });
+
+  const action = { flex: "1 1 200px", borderRadius: 10, padding: "12px 18px", fontSize: ".9rem" };
+  const actions: Array<{ key: string; label: string; onClick: () => void }> = [];
+  if (subscribed && summary.hasBillingAccount) actions.push({ key: "update-card", label: "Update payment method", onClick: onUpdateCard });
+  if (subscribed && summary.cancelAtPeriodEnd) actions.push({ key: "resume", label: "Resume subscription", onClick: onResume });
+  if (subscribed && !summary.cancelAtPeriodEnd) actions.push({ key: "cancel", label: "Cancel subscription", onClick: onCancel });
+  if (subscribed && !summary.cancelAtPeriodEnd && credits?.usable && credits.available > 0 && credits.pending === 0)
+    actions.push({ key: "use-credits-next", label: "Use credits on my next payment", onClick: onUseCredits });
+
+  return (
+    <div className="card col-12" data-testid="current-plan-card">
+      <div className="card-b" style={{ padding: "22px 24px", display: "flex", flexDirection: "column", gap: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, paddingBottom: 16 }}>
+          <div>
+            <div style={{ fontSize: ".74rem", fontWeight: 600, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--text-dim-solid)", marginBottom: 6 }}>Current plan</div>
+            <div data-testid="current-plan" style={{ fontSize: "1.45rem", fontWeight: 700, color: "var(--text-hi)" }}>
+              {subscribed || summary.source === "launch_trial" ? summary.planName : "No plan"}
+              {subscribed && summary.interval && (
+                <span style={{ fontWeight: 500, color: "var(--text-dim-solid)" }}>{summary.interval === "annual" ? " · Annual" : " · Monthly"}</span>
+              )}
+            </div>
+          </div>
+          {badge && (
+            <span data-testid="plan-badge" style={{ padding: "6px 14px", borderRadius: 99, fontSize: ".8rem", fontWeight: 600, whiteSpace: "nowrap", background: "var(--brand-dim)", color: "var(--brand)" }}>{badge}</span>
+          )}
+        </div>
+
+        {!subscribed && summary.source !== "launch_trial" && (
+          <p style={{ margin: "0 0 14px", fontSize: ".86rem", color: "var(--text-dim-solid)" }}>
+            {credits && credits.available > 0
+              ? `You have ${money(credits.available, credits.currency)} of credits. They come off your first purchase automatically at checkout.`
+              : "You do not have an active paid subscription. Select a plan below to get full access."}
+          </p>
+        )}
+
+        {rows.map((r) => (
+          <div key={r.testId} data-testid={r.testId} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "14px 0", borderTop: "1px solid var(--border-soft, var(--border))", fontSize: ".95rem" }}>
+            <span style={{ color: "var(--text-dim-solid)" }}>{r.label}</span>
+            <span style={{ color: "var(--text-hi)", fontWeight: 600, textAlign: "right" }}>{r.value}</span>
+          </div>
+        ))}
+
+        {(summary.inGrace || summary.scheduledChange) && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 14 }}>
+            {summary.inGrace && <Notice tone="error" testId="grace">Your last payment failed. You keep access until {longDate(summary.graceEndsAt)} while we retry — update your card to avoid losing it.</Notice>}
+            {summary.scheduledChange && (
+              <Notice testId="scheduled">
+                Changing to <b>{scheduledName}</b> ({summary.scheduledChange.interval}) on {longDate(summary.scheduledChange.effectiveAt)}.{" "}
+                <Button kind="brand" testId="keep-plan" onClick={onKeepPlan}>Keep my current plan</Button>
+              </Notice>
+            )}
+          </div>
+        )}
+
+        {actions.length > 0 && (
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", paddingTop: 18, borderTop: rows.length ? "1px solid var(--border-soft, var(--border))" : undefined, marginTop: rows.length ? 0 : 4 }}>
+            {actions.map((a) => (
+              <Button key={a.key} kind="brand" testId={a.key} onClick={a.onClick} disabled={busy} style={action}>{a.label}</Button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

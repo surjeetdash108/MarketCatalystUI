@@ -28,7 +28,7 @@ export function UseCreditsChoice(props: {
     <label className="co-check" data-testid="use-credits" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
       <input type="checkbox" data-testid="use-credits-box" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
-        Use my Market Catalyst credits ({money(available)} available).
+        Use my credits ({money(available)} available).
         {checked ? ` ${money(use)} comes off ${appliesTo}.` : ""}
       </span>
     </label>
