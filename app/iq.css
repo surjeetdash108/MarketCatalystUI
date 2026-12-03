@@ -15156,6 +15156,15 @@ h6.sd-sec {
 .iq-root .hm2-tile .pct { margin-top: 3px; font-family: var(--f-mono); line-height: 1; opacity: .9; }
 .iq-root .hm2-tile:hover, .iq-root .hm2-tile.mark { outline: 2px solid #fff; outline-offset: -2px; z-index: 2; }
 .iq-root .hm2-tile.dim { opacity: .2; }
+/* "N more": the stocks too small to draw, as a strip under the sector's tiles (not a tile). */
+.iq-root .hm2-more { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 0 8px 0 4px; border: 0; border-radius: 3px; background: var(--surface-3); color: var(--text-dim-solid); font-family: var(--f-mono); font-size: .62rem; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; cursor: pointer; transition: background .12s, color .12s, opacity .12s; }
+.iq-root .hm2-more:hover, .iq-root .hm2-more:focus-visible { background: var(--border-strong); color: var(--text-hi); }
+.iq-root .hm2-more .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.iq-root .hm2-more .pct { flex: none; }
+.iq-root .hm2-more .pct.up { color: var(--up); }
+.iq-root .hm2-more .pct.down { color: var(--down); }
+.iq-root .hm2-more.mark { outline: 2px solid var(--text-hi); outline-offset: -2px; }
+.iq-root .hm2-more.dim { opacity: .2; }
 
 .iq-root .hm2-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; }
 .iq-root .hm2-empty .t { font-size: .92rem; font-weight: 700; color: var(--text-hi); }

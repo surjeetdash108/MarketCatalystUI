@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { sign, fmt, StockLogo, NotAvailable, DataState } from "../utils";
 import { tilePctLabel } from "../heatmap-label";
-import { heatTile, heatGradient, framePct, dayMovePct, liveCapBillions, asOfLabel, floorWeights, clampOutlierCaps, sectorHeaderPlan, squarify, packStocks, tileFontRem, MORE_KEY, type HeaderPlan, type HmFrame, type LRect } from "../heatmap-design";
+import { heatTile, heatGradient, framePct, dayMovePct, liveCapBillions, asOfLabel, floorWeights, clampOutlierCaps, sectorHeaderPlan, squarify, packStocks, tileFontRem, MORE_STRIP_H, type HeaderPlan, type HmFrame, type LRect } from "../heatmap-design";
 import { useApiList } from "../hooks/useApiList";
 import { useApiResource } from "../hooks/useApiResource";
 import { useBackendMarketStatus } from "../hooks/useBackendMarketStatus";
@@ -52,6 +52,8 @@ type SizeBy = "cap" | "volume";
 const SECTOR_MIN_AREA = 10000;
 /** Gap kept right of and below each sector (matches .hm2-sec padding). */
 const SEC_PAD = 2;
+/** Space between a sector's tiles and its "N more" strip. */
+const STRIP_GAP = 2;
 const APPROX_W = 1100;
 const APPROX_H = 620;
 
@@ -85,9 +87,10 @@ function avgChg(stocks: HmStock[]): number | null {
   return cap > 0 ? withChg.reduce((n, s) => n + s.mcap * (s.chg as number), 0) / cap : null;
 }
 
-/** Smallest tile worth labelling on the all-sectors map, and the smallest "+N more" bundle. */
+/** Smallest tile worth labelling on the all-sectors map. */
 const OVERALL_MIN_TILE = (sym: string): [number, number] => [Math.max(26, sym.length * 5.6 + 8), 17];
-const OVERALL_MIN_MORE: [number, number] = [30, 18];
+/** Smallest tile worth labelling on a zoomed sector's map. */
+const ZOOM_MIN_TILE = (sym: string): [number, number] => [Math.max(14, sym.length * 4.2), 10.5];
 
 /** Tab named by `?index=` (e.g. from the Dashboard index pop-up), else "Stocks". */
 function tabFromParam(v: string | null): number {
@@ -305,8 +308,9 @@ function HeatmapInner() {
   }, []);
 
   // Squarified layout in pixels: sectors fill the map, then each sector's stocks
-  // fill what is left under its header strip. Stocks too small to read are
-  // bundled into one "+N more" tile per sector. Needs the map's measured size.
+  // fill what is left under its header strip. Stocks too small to read are left
+  // off the map and counted in a "N more" strip at the foot of their sector.
+  // Needs the map's measured size.
   const layout = useMemo(() => {
     // No sector is drawn smaller than about 100x100px (capped at 3% of the map on a
     // small screen), so even the tail of small sectors has room for its name.
@@ -318,10 +322,12 @@ function HeatmapInner() {
     const plans = new Map<string, HeaderPlan>();
     const packs = new Map(groups.map(g => {
       const r = sectorRect.get(g.name);
-      if (!r) return [g.name, packStocks([], 0, 0, OVERALL_MIN_TILE, OVERALL_MIN_MORE)] as const;
-      const plan = sectorHeaderPlan(r.w, r.h, g.name, g.pct == null ? "—" : sign(g.pct));
+      if (!r) return [g.name, packStocks([], 0, 0, OVERALL_MIN_TILE, MORE_STRIP_H)] as const;
+      // The header is planned as if the "N more" strip is there, so a short block
+      // still keeps room for tiles under both.
+      const plan = sectorHeaderPlan(r.w, r.h - MORE_STRIP_H - STRIP_GAP, g.name, g.pct == null ? "—" : sign(g.pct));
       plans.set(g.name, plan);
-      return [g.name, packStocks(g.stocks, r.w - SEC_PAD, Math.max(0, r.h - SEC_PAD - plan.h), OVERALL_MIN_TILE, OVERALL_MIN_MORE)] as const;
+      return [g.name, packStocks(g.stocks, r.w - SEC_PAD, Math.max(0, r.h - SEC_PAD - plan.h), OVERALL_MIN_TILE, MORE_STRIP_H + STRIP_GAP)] as const;
     }));
     return { sectorRect, packs, plans };
   }, [groups, box.w, box.h]);
@@ -366,46 +372,46 @@ function HeatmapInner() {
     );
   };
 
-  /** The "+N more" tile: the stocks too small to label, coloured by their average move. */
-  const moreTile = (sector: string, more: HmStock[], r: LRect) => {
+  /**
+   * The "N more" strip at the foot of a sector: the stocks too small to label,
+   * kept off the map so the named tiles get the room. Their average move is
+   * coloured text, not a tile colour, so it does not read as one more company.
+   * No "+": it read as a count to add. `w` is the strip's width in px, to drop
+   * the average move (then "more") when they will not fit.
+   */
+  const moreStrip = (sector: string, more: HmStock[], w: number, style?: React.CSSProperties) => {
     const avg = avgChg(more);
-    const hc = heatTile(avg);
     const hitMore = query !== "" && more.some(st => st.sym.includes(query));
-    // "128 more" at the largest type that fits the tile's width (mono type: about
-    // 0.62em a character), down to 0.62rem; just the number when even that does not
-    // fit. No "+" and no "smaller stocks": it read as a count to add.
+    // Mono .62rem: about 6px a character; 12px of padding and a 6px gap.
     const full = `${more.length} more`;
-    const wide = Math.min(tileFontRem(r.w, r.h), 1);
-    const fitFull = (r.w - 12) / (full.length * 16 * 0.62);
-    const useFull = Math.min(wide, fitFull) >= 0.62;
-    const label = useFull ? full : `${more.length}`;
-    const fs = useFull ? Math.min(wide, fitFull) : Math.min(wide, (r.w - 12) / (label.length * 16 * 0.62));
+    const label = w - 12 >= full.length * 6 ? full : `${more.length}`;
+    const pctText = avg == null ? null : sign(avg);
+    const showPct = pctText != null && w - 18 >= (label.length + pctText.length) * 6;
+    const open = () => setMoreModal({ sector, stocks: more });
     return (
-      <div key={MORE_KEY} role="button" tabIndex={0}
-        className={`hm2-tile more${query !== "" && !hitMore ? " dim" : ""}${hitMore ? " mark" : ""}`}
-        onClick={e => { e.stopPropagation(); setMoreModal({ sector, stocks: more }); }}
-        onKeyDown={e => { if (e.key === "Enter") setMoreModal({ sector, stocks: more }); }}
+      <button type="button"
+        className={`hm2-more${query !== "" && !hitMore ? " dim" : ""}${hitMore ? " mark" : ""}`}
+        style={{ height: MORE_STRIP_H, ...style }}
+        onClick={e => { e.stopPropagation(); open(); }}
         title={`${more.length} smaller ${sector} stocks${avg == null ? "" : ` (${sign(avg)} on average)`} — click to see them`}
-        style={{ left: r.x, top: r.y, width: r.w, height: r.h, backgroundColor: hc.bg, color: hc.fg }}>
-        <span className="sym" style={{ fontSize: `${fs}rem` }}>{label}</span>
-        {r.w >= 34 && r.h >= 30 && avg != null && <span className="pct" style={{ fontSize: `${fs * 0.82}rem` }}>{sign(avg)}</span>}
-      </div>
+        aria-label={`${more.length} more ${sector} stocks`}>
+        <span className="n">{label}</span>
+        {showPct && <span className={`pct ${avg! >= 0 ? "up" : "down"}`}>{pctText}</span>}
+      </button>
     );
   };
 
-  /** The zoomed single-sector map, with the smallest names bundled into "+N more". */
+  /** The zoomed single-sector map, with the smallest names counted in a "N more" strip under it. */
   const renderSector = (sector: HmGroup) => {
-    const pack = packStocks(sector.stocks, box.w - 32, box.h - 24, sym => [Math.max(14, sym.length * 4.2), 10.5], [28, 14]);
+    const w = box.w - 32;
+    const pack = packStocks(sector.stocks, w, box.h - 24, ZOOM_MIN_TILE, MORE_STRIP_H + 2 * STRIP_GAP);
     return (
       <div className="hm2-zoom">
         {pack.visible.map(s => {
           const r = pack.rects.get(s.sym);
           return r ? tile(s, r, r.w, r.h, true) : null;
         })}
-        {pack.more.length > 0 && (() => {
-          const r = pack.rects.get(MORE_KEY);
-          return r ? moreTile(sector.name, pack.more, r) : null;
-        })()}
+        {pack.more.length > 0 && moreStrip(sector.name, pack.more, w, { position: "absolute", left: 0, top: pack.bodyH + 2 * STRIP_GAP, width: w })}
       </div>
     );
   };
@@ -532,11 +538,8 @@ function HeatmapInner() {
                         const r = pack.rects.get(s.sym);
                         return r ? tile(s, r, r.w, r.h, false) : null;
                       })}
-                      {pack.more.length > 0 && (() => {
-                        const r = pack.rects.get(MORE_KEY);
-                        return r ? moreTile(g.name, pack.more, r) : null;
-                      })()}
                     </div>
+                    {pack.more.length > 0 && moreStrip(g.name, pack.more, lr.w - SEC_PAD, { marginTop: STRIP_GAP })}
                   </div>
                 </div>
               );
