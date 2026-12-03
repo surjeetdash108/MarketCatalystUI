@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { asOfLabel, framePct, ytdPct, windowPctToLive, lastSessionPct, dayMovePct, floorWeights, clampOutlierCaps, sectorHeaderPlan, heatGradient, heatTile, NO_DATA_TILE, squarify, packStocks, MORE_KEY, MORE_AREA_SHARE, MORE_MAX_BOX_SHARE, moreBundleWeight, tileFontRem } from "./heatmap-design";
+import { asOfLabel, framePct, ytdPct, windowPctToLive, lastSessionPct, dayMovePct, floorWeights, clampOutlierCaps, sectorHeaderPlan, heatGradient, heatTile, NO_DATA_TILE, squarify, packStocks, MORE_STRIP_H, tileFontRem } from "./heatmap-design";
 
 describe("heatTile", () => {
   it("is the same slate at 0%, saturates at ±3% and does not go past it", () => {
@@ -379,34 +379,63 @@ describe("packStocks", () => {
   // 200 stocks, a few big and a long tail of tiny ones — a busy sector.
   const stocks = Array.from({ length: 200 }, (_, i) => ({ sym: `T${i}`, weight: Math.max(0.2, 2000 / (i + 1) ** 1.6) }));
   const minTile = (): [number, number] => [26, 17];
-  const minMore: [number, number] = [30, 18];
-
-  it("bundles the tail into one '+N more' tile and keeps every other tile readable", () => {
-    const p = packStocks(stocks, 340, 380, minTile, minMore);
-    assert.ok(p.more.length > 0 && p.more.length < stocks.length);
-    assert.equal(p.visible.length + p.more.length, stocks.length);
+  const strip = MORE_STRIP_H;
+  const readable = (p: { visible: { sym: string }[]; rects: Map<string, { w: number; h: number }> }) => {
     for (const s of p.visible) {
       const r = p.rects.get(s.sym)!;
-      assert.ok(r.w >= 26 - 1e-6 && r.h >= 17 - 1e-6, `${s.sym} is ${r.w.toFixed(0)}×${r.h.toFixed(0)}`);
+      assert.ok(r.w >= 26 - 1e-6 && r.h >= 17 - 1e-6, `${s.sym} is ${r.w.toFixed(0)}x${r.h.toFixed(0)}`);
     }
-    const m = p.rects.get(MORE_KEY)!;
-    assert.ok(m.w >= 30 && m.h >= 18);
+  };
+
+  it("leaves the tail off the map and keeps every drawn tile readable", () => {
+    const p = packStocks(stocks, 340, 380, minTile, strip);
+    assert.ok(p.more.length > 0 && p.more.length < stocks.length);
+    assert.equal(p.visible.length + p.more.length, stocks.length);
+    assert.equal(p.rects.size, p.visible.length, "only the named stocks get a rect; no bundle tile");
+    readable(p);
+  });
+  it("keeps the strip's height free under the tiles when stocks are left off", () => {
+    const p = packStocks(stocks, 340, 380, minTile, strip);
+    assert.equal(p.bodyH, 380 - strip);
+    for (const r of p.rects.values()) assert.ok(r.y + r.h <= p.bodyH + 1e-6);
+    // The tiles fill the body exactly.
+    const area = [...p.rects.values()].reduce((n, r) => n + r.w * r.h, 0);
+    assert.ok(Math.abs(area - 340 * p.bodyH) < 1e-6);
   });
   it("the kept stocks are the largest ones", () => {
-    const p = packStocks(stocks, 340, 380, minTile, minMore);
+    const p = packStocks(stocks, 340, 380, minTile, strip);
     assert.deepEqual(p.visible.map(s => s.sym), stocks.slice(0, p.visible.length).map(s => s.sym));
   });
-  it("everything stays when it all fits; nothing when the box is too small", () => {
+  it("everything fits: the whole box, no strip", () => {
     const few = stocks.slice(0, 4);
-    const p = packStocks(few, 800, 500, minTile, minMore);
+    const p = packStocks(few, 800, 500, minTile, strip);
     assert.equal(p.more.length, 0);
     assert.equal(p.visible.length, 4);
-    assert.equal(p.rects.has(MORE_KEY), false);
-    const none = packStocks(stocks, 0, 100, minTile, minMore);
-    assert.deepEqual([none.visible.length, none.more.length, none.rects.size], [0, 0, 0]);
+    assert.equal(p.bodyH, 500);
+    assert.ok(Math.abs([...p.rects.values()].reduce((n, r) => n + r.w * r.h, 0) - 800 * 500) < 1e-6);
+  });
+  it("never loses a stock: a box with no room for tiles puts them all in the strip", () => {
+    const flat = packStocks(stocks, 200, strip - 4, minTile, strip);
+    assert.deepEqual([flat.visible.length, flat.more.length, flat.rects.size, flat.bodyH], [0, stocks.length, 0, 0]);
+    const none = packStocks(stocks, 0, 100, minTile, strip);
+    assert.deepEqual([none.visible.length, none.more.length, none.rects.size], [0, stocks.length, 0]);
+    assert.deepEqual(packStocks([], 300, 300, minTile, strip), { visible: [], more: [], rects: new Map(), bodyH: 300 });
+  });
+  it("a body too short to label anything still draws the biggest stock, not an empty gap", () => {
+    // 200 x 30: 12px of body under the strip, under the 17px minimum.
+    const p = packStocks(stocks, 200, 30, minTile, strip);
+    assert.equal(p.visible.length, 1);
+    assert.equal(p.more.length, stocks.length - 1);
+    const r = p.rects.get("T0")!;
+    assert.deepEqual([r.w, r.h], [200, 30 - strip]);
+  });
+  it("a lone stock below its minimum keeps the whole box: there is no strip to make room for", () => {
+    const p = packStocks(stocks.slice(0, 1), 20, 12, minTile, strip);
+    assert.deepEqual([p.visible.length, p.more.length, p.bodyH], [1, 0, 12]);
+    assert.deepEqual(p.rects.get("T0"), { key: "T0", x: 0, y: 0, w: 20, h: 12 });
   });
   it("tiles do not overlap", () => {
-    const p = packStocks(stocks, 340, 380, minTile, minMore);
+    const p = packStocks(stocks, 340, 380, minTile, strip);
     const all = [...p.rects.values()];
     for (let i = 0; i < all.length; i++) {
       for (let j = i + 1; j < all.length; j++) {
@@ -416,48 +445,16 @@ describe("packStocks", () => {
         assert.ok(ox <= 1e-6 || oy <= 1e-6);
       }
     }
-    // The whole box is used.
-    assert.ok(Math.abs(all.reduce((n, r) => n + r.w * r.h, 0) - 340 * 380) < 1e-6);
   });
-  it("the bundle never takes more than its cap of the sector, however heavy the tail is", () => {
-    // A sector whose tail is most of its weight, like Finance.
-    const heavy = Array.from({ length: 180 }, (_, i) => ({ sym: `H${i}`, weight: i < 6 ? 40 : 14 }));
-    const p = packStocks(heavy, 260, 280, minTile, minMore);
-    const m = p.rects.get(MORE_KEY)!;
-    assert.ok(p.more.length > 0);
-    assert.ok((m.w * m.h) / (260 * 280) <= MORE_MAX_BOX_SHARE + 1e-9, `bundle is ${(((m.w * m.h) / (260 * 280)) * 100).toFixed(1)}% of the sector`);
-    assert.ok(m.w >= minMore[0] && m.h >= minMore[1]);
-  });
-  it("the bundle takes less room than its stocks would, so the named tiles are bigger", () => {
-    const p = packStocks(stocks, 340, 380, minTile, minMore);
-    const m = p.rects.get(MORE_KEY)!;
-    const trueShare = p.more.reduce((n, s) => n + s.weight, 0) / stocks.reduce((n, s) => n + s.weight, 0);
-    assert.ok((m.w * m.h) / (340 * 380) < trueShare * 0.6, "the bundle is well under its true share");
-    const top = p.rects.get(p.visible[0].sym)!;
-    const topTrue = p.visible[0].weight / stocks.reduce((n, s) => n + s.weight, 0);
-    assert.ok((top.w * top.h) / (340 * 380) > topTrue);
-  });
-  it("a giant at the top does not squeeze the bundle into a sliver or cost the sector its other stocks", () => {
+  it("a giant at the top does not cost the sector its other stocks", () => {
     // Health Technology on 1 Dec: Eli Lilly 1,312B, then 652, 506, 350, 333, 285, 255, 254 ($B) and a long tail.
     const real = [1312, 652, 506, 350, 333, 285, 255, 254, 200, 170, 150, 130, 110, 100, 90, 80];
     const tail = Array.from({ length: 150 }, (_, i) => Math.max(1.5, 60 / (i + 1) ** 0.7));
     const health = [...real, ...tail].map((weight, i) => ({ sym: `H${i}`.padEnd(4, "X"), weight }));
-    // This box used to give ONE named tile and a 7 x 120 sliver for the other 166 stocks.
-    const p = packStocks(health, 200, 120, minTile, minMore);
-    const m = p.rects.get(MORE_KEY)!;
+    const p = packStocks(health, 200, 120, minTile, strip);
     assert.ok(p.visible.length >= 4, `only ${p.visible.length} named tiles`);
-    assert.ok(m.w >= minMore[0] && m.h >= minMore[1], `the bundle is ${m.w.toFixed(0)}x${m.h.toFixed(0)}`);
-    for (const s of p.visible) {
-      const r = p.rects.get(s.sym)!;
-      const [mw, mh] = minTile();
-      assert.ok(r.w >= mw - 1e-6 && r.h >= mh - 1e-6);
-    }
-  });
-  it("moreBundleWeight keeps a bundle big enough to read in a tiny box", () => {
-    // 90x90 box, one kept stock: the cap alone would leave under 30x18.
-    const w = moreBundleWeight(10, 1000, 90 * 90, [30, 18]);
-    const share = w / (10 + w);
-    assert.ok(share * 90 * 90 >= 30 * 18);
+    assert.equal(p.visible.length + p.more.length, health.length);
+    readable(p);
   });
 });
 
