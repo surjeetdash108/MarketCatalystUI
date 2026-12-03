@@ -29,6 +29,7 @@ import { INDEX_MEMBERS } from "../index-constituents";
 import { pulseFromLive, buildSectorList, tapeItemsToIndexDocs } from "../live-market-indices";
 import { isCommonEquity } from "../universe.util";
 import { AlphaDashboardCard } from "./alpha-dashboard-card";
+import { capCategory } from "../analyst-actions-engine";
 import type {
   LiveMoverDoc, LiveEarningsDoc, CompanyDoc, SectorApiDoc,
   InsiderTxDoc, AnalystConsensusDoc, MarketSentimentDoc, MarketSentimentHistoryDoc, EarningsAnnouncementDoc,
@@ -156,6 +157,35 @@ function DpRow({ label, children }: { label: string; children: React.ReactNode }
  * (technical-indicators.job), "—" until synced. (Catalyst was removed — Polygon
  * has no catalyst feed, so it only ever showed "—".)
  */
+// Market-cap filter for the Earnings Today and Movers cards. Tiers match the
+// Analyst Actions cap filter (capCategory): Mega ≥ $200B, Large ≥ $10B,
+// Mid ≥ $2B, Small ≥ $300M, Micro below. A stock with no market cap on record
+// only shows under "All".
+const CAP_FILTERS = ["All", "Mega", "Large", "Mid", "Small", "Micro"] as const;
+type CapFilter = typeof CAP_FILTERS[number];
+const capMatches = (f: CapFilter, cap: number | null | undefined) => f === "All" || capCategory(cap) === f;
+
+function CapSelect({ value, onChange }: { value: CapFilter; onChange: (v: CapFilter) => void }) {
+  return (
+    <select
+      className="iq-select"
+      value={value}
+      onChange={e => onChange(e.target.value as CapFilter)}
+      // .iq-select is full-width with no arrow; here it is sized to its text
+      // and given a small caret so it reads as a dropdown.
+      style={{
+        width: "auto", flexShrink: 0, fontSize: ".68rem", padding: "2px 18px 2px 7px", cursor: "pointer",
+        backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a9490' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E\")",
+        backgroundRepeat: "no-repeat", backgroundPosition: "right 6px center", backgroundSize: "8px 5px",
+      }}
+      title="Filter by market cap"
+      aria-label="Filter by market cap"
+    >
+      {CAP_FILTERS.map(c => <option key={c} value={c}>{c === "All" ? "All caps" : `${c} cap`}</option>)}
+    </select>
+  );
+}
+
 function mergeMoversData(live: LiveMoverDoc[], companies: CompanyDoc[]): Mover[] {
   const companyByTicker = new Map(companies.map(c => [c.ticker, c]));
   // Drop leveraged/inverse ETFs (same filter as the Movers screen) so the
@@ -696,6 +726,18 @@ export function DashboardScreen() {
 
   const [drawer, setDrawer] = useState<DrawerKey>(null);
   const [moversTab, setMoversTab] = useState<0 | 1 | 2>(0);
+  // Market-cap filters on Earnings Today and Movers ("All" = no filter).
+  const [earningsCap, setEarningsCap] = useState<CapFilter>("All");
+  const [moversCap, setMoversCap] = useState<CapFilter>("All");
+  const earningsShown = earningsToday
+    .filter(e => capMatches(earningsCap, companyByTicker.get(e.ticker)?.marketCap))
+    .slice(0, 10);
+  const moversShown = (moversTab === 0
+    ? movers.filter(m => m.pctChange > 0).sort((a, b) => b.pctChange - a.pctChange)
+    : moversTab === 1
+    ? movers.filter(m => m.pctChange < 0).sort((a, b) => a.pctChange - b.pctChange)
+    : [...movers].sort((a, b) => b.rvolRatio - a.rvolRatio)
+  ).filter(m => capMatches(moversCap, m.marketCap)).slice(0, 40);
   const [scrTab, setScrTab] = useState<"leaders" | "laggards">("leaders");
   // Analyst Actions shows one list at a time, like Leaders & Laggards.
   const [analystTab, setAnalystTab] = useState<"buy" | "sell">("buy");
@@ -1032,13 +1074,16 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Earnings Today</h3></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <h3 style={{ whiteSpace: "nowrap" }}>Earnings Today</h3>
+                <CapSelect value={earningsCap} onChange={setEarningsCap} />
+              </div>
               <Link className="link" href="/menu/earnings">View all →</Link>
             </div>
             <div className="card-b" style={{ paddingTop: 4, flex: 1, minHeight: 0, maxHeight: 440, overflowY: "auto" }}>
-              {earningsToday.length === 0
-                ? <DataState loading={earningsLoading} label="No earnings reported today." height={100} />
-                : earningsToday.slice(0, 10).map(e => {
+              {earningsShown.length === 0
+                ? <DataState loading={earningsLoading} label={earningsToday.length > 0 ? `No ${earningsCap.toLowerCase()}-cap companies reported today.` : "No earnings reported today."} height={100} />
+                : earningsShown.map(e => {
                     const c = companyByTicker.get(e.ticker);
                     const q = earningsLive.get(e.ticker);
                     const { price, pctChange: pct } = pairedQuote(q, c);
@@ -1053,7 +1098,7 @@ export function DashboardScreen() {
                         alignItems: "center",
                         gap: 8,
                       }}
-                        onClick={() => openEarnings(e.ticker, earningsToday.slice(0, 10).map(x => x.ticker))}
+                        onClick={() => openEarnings(e.ticker, earningsShown.map(x => x.ticker))}
                         {...mr(e.ticker, "earnings")}
                       >
                         <StockLogo sym={e.ticker} size={26} />
@@ -1120,7 +1165,10 @@ export function DashboardScreen() {
         <div className="col-4">
           <div className="card" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div className="card-h">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}><h3>Movers</h3></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <h3>Movers</h3>
+                <CapSelect value={moversCap} onChange={setMoversCap} />
+              </div>
               <Link className="link" href="/menu/movers">View all →</Link>
             </div>
             <div style={{ display: "flex", gap: 4, padding: "6px 13px 0" }}>
@@ -1133,12 +1181,10 @@ export function DashboardScreen() {
               ))}
             </div>
             <div className="card-b" style={{ paddingTop: 8, flex: 1, minHeight: 0, maxHeight: 440, overflowY: "auto" }}>
-              {(moversTab === 0
-                ? [...movers].filter(m => m.pctChange > 0).sort((a, b) => b.pctChange - a.pctChange)
-                : moversTab === 1
-                ? [...movers].filter(m => m.pctChange < 0).sort((a, b) => a.pctChange - b.pctChange)
-                : [...movers].sort((a, b) => b.rvolRatio - a.rvolRatio)
-              ).slice(0, 40).map(m => (
+              {moversShown.length === 0 && movers.length > 0 && (
+                <DataState loading={false} label={`No ${moversCap.toLowerCase()}-cap ${["gainers", "losers", "active names"][moversTab]} right now.`} height={100} />
+              )}
+              {moversShown.map(m => (
                 <div key={m.ticker} className="minirow" style={{ cursor: "pointer" }}
                   onClick={() => openMoverModal(m.ticker)}
                   {...mr(m.ticker, "movers")}

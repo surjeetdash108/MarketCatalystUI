@@ -27,7 +27,7 @@ const TABS = ["Stocks", "S&P 500", "Nasdaq", "Dow", "Russell 2000"];
  * but it is not the Russell 2000 (no feed supplies that index): it is every stock
  * under SMALL_MID_MAX_B in our data, and is labelled as exactly that.
  */
-const TAB_LABELS = ["All stocks", "S&P 500", "Nasdaq 100", "Dow 30", "Small & mid caps"];
+const TAB_LABELS = ["All stocks", "S&P 500", "Nasdaq 100", "Dow 30", "Small & Mid caps"];
 const SMALL_MID_TAB = 4;
 /**
  * Small & mid caps: under $10B, the usual mid-cap ceiling. It was $40B, which

@@ -142,7 +142,7 @@ export function WatchlistScreen() {
           the global ticker tape, above the watchlist toolbar. */}
       {uid && (
         <div style={{ padding: "14px 18px 0" }}>
-          <AiSummaryCard title="◆ AI watchlist summary" pill={<span className="pill ai">leaders · laggards · alerts</span>} onOpenChange={(o) => o && setAiOpen(true)}>
+          <AiSummaryCard title="◆ AI summary" onOpenChange={(o) => o && setAiOpen(true)}>
             {summary == null ? (
               <DataState loading={companiesLoading || wlLoading} label="No live price data for any watched ticker yet." />
             ) : (
