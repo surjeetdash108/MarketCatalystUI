@@ -13418,41 +13418,9 @@ table.sd-ftab {
 .sd-ks-upside.up { color: var(--up); }
 .sd-ks-upside.down { color: var(--down); }
 
+/* Next earnings: a plain row like the rest of the list (tag + date, as Beta). */
 .sd-ks-next {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 14px 0 20px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  background: var(--surface-1);
-}
-
-.sd-ks-next .k {
-  font-size: .92rem;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.sd-ks-next .v {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.sd-ks-next .v b {
-  font-family: var(--f-mono);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-hi);
-}
-
-.sd-ks-next .sd-ks-chip {
-  margin-right: 0;
+  margin: 6px 0 8px;
 }
 
 /* Technicals (Overview): the same three-panel card as Key statistics, with a
@@ -13503,11 +13471,6 @@ table.sd-ftab {
   font-weight: 700;
 }
 
-.sd-tc-panel .sd-kv dt small {
-  font-size: .78rem;
-  opacity: .8;
-}
-
 .sd-tc-mono {
   font-family: var(--f-mono);
   font-size: .86rem;
@@ -13543,43 +13506,6 @@ table.sd-ftab {
   text-align: right;
 }
 
-.sd-tc-rating .sd-ks-vol-h .k small {
-  margin-left: 8px;
-  font-size: .74rem;
-  color: var(--text-dim-solid);
-}
-
-.sd-tc-rating .verdict {
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.sd-tc-seg {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  margin: 10px 0 10px;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.sd-tc-seg i {
-  display: block;
-  min-width: 6px;
-}
-
-.sd-tc-counts {
-  display: flex;
-  gap: 18px;
-  font-size: .8rem;
-  color: var(--text-dim-solid);
-}
-
-.sd-tc-counts b {
-  font-family: var(--f-body);
-  font-weight: 700;
-}
-
 .sd-tc-foot {
   display: flex;
   flex-wrap: wrap;
@@ -13589,11 +13515,6 @@ table.sd-ftab {
   padding: 0 18px 16px;
   font-size: .8rem;
   color: var(--text-dim-solid);
-}
-
-.sd-tc-links {
-  display: flex;
-  gap: 16px;
 }
 
 @container sd (max-width: 680px) {

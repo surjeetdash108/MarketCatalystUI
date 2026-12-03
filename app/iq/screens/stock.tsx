@@ -2796,16 +2796,16 @@ export function StockScreen({
                 ))}
               </dl>
             );
-            // Technicals: one card, three panels (Key levels, Indicators with the
-            // technical rating, MarketCatalyst Technical rating). Key levels are the weekly pivots plus
+            // Technicals: one card, three panels (Key levels, Indicators,
+            // MarketCatalyst Technical rating). Key levels are the weekly pivots plus
             // the EMA 50 / SMA 200, listed high to low like a price ladder.
             type Level = { k: string; sub?: string; v: number | null; tone: string };
             const levelRows: Level[] = ([
-              { k: "R2",      sub: "pivot", v: klWeekly?.r2 ?? null,    tone: "var(--down)" },
-              { k: "R1",      sub: "pivot", v: klWeekly?.r1 ?? null,    tone: "var(--down)" },
+              { k: "R2",      sub: "Pivot", v: klWeekly?.r2 ?? null,    tone: "var(--down)" },
+              { k: "R1",      sub: "Pivot", v: klWeekly?.r1 ?? null,    tone: "var(--down)" },
               { k: "Pivot",                 v: klWeekly?.pivot ?? null, tone: "var(--text-hi)" },
-              { k: "S1",      sub: "pivot", v: klWeekly?.s1 ?? null,    tone: "var(--up)" },
-              { k: "S2",      sub: "pivot", v: klWeekly?.s2 ?? null,    tone: "var(--up)" },
+              { k: "S1",      sub: "Pivot", v: klWeekly?.s1 ?? null,    tone: "var(--up)" },
+              { k: "S2",      sub: "Pivot", v: klWeekly?.s2 ?? null,    tone: "var(--up)" },
               { k: "EMA 50",                v: ema50,                   tone: "var(--text-hi)" },
               { k: "SMA 200",               v: sma200,                  tone: "var(--text-hi)" },
             ] as Level[]).sort((a, b) => (a.v == null ? 1 : 0) - (b.v == null ? 1 : 0) || (b.v ?? 0) - (a.v ?? 0));
@@ -2827,10 +2827,6 @@ export function StockScreen({
                 word: adx14 == null ? "" : adx14 > 25 ? "Strong trend" : adx14 < 20 ? "Weak trend" : "Moderate trend",
                 tone: quiet },
             ];
-            // Technical rating: every oscillator and moving-average vote, summed.
-            const tAll = techRating?.all ?? null;
-            const tTotal = tAll ? tAll.buy + tAll.neutral + tAll.sell : 0;
-            const ratingWord = ({ "Strong Buy": "Strongly bullish", Buy: "Mostly bullish", Neutral: "Mixed", Sell: "Mostly bearish", "Strong Sell": "Strongly bearish" } as Record<string, string>)[rating] ?? rating;
             const splitList = [...(splitsDoc?.splits ?? [])]
               .sort((a, b) => b.executionDate.localeCompare(a.executionDate))
               .slice(0, 5);
@@ -2893,10 +2889,7 @@ export function StockScreen({
                       </div>
                     </div>
                     <div className="sd-ks-next">
-                      <span className="k">Next earnings</span>
-                      {erDate !== "—"
-                        ? <span className="v"><b>{fmtDate(erDate)}</b><i className="sd-ks-chip flat">{erTag}</i></span>
-                        : <NotAvailable />}
+                      {kv([{ k: "Next earnings", v: erDate !== "—" ? fmtDate(erDate) : null, chip: { txt: erTag, tone: "flat" } }])}
                     </div>
                     <h5 className="sd-ks-sub">Company</h5>
                     {kv(companyRows)}
@@ -2911,7 +2904,7 @@ export function StockScreen({
                   <section className="sd-ks-panel sd-tc-panel" aria-label="Key levels">
                     <div className="sd-ks-head">
                       <h4 className="sd-ks-title">Key levels</h4>
-                      <span className="sd-tc-sub">High to low</span>
+                      <span className="link sd-tc-sub" onClick={() => setInnerDrawer("keylevels")}>All key levels →</span>
                     </div>
                     {levelRows.every(r => r.v == null) ? (
                       <DataState loading={liveCompanyLoading || yearBarsLoading} label="No price levels synced for this ticker yet." />
@@ -2921,7 +2914,7 @@ export function StockScreen({
                           <div key={r.k} className="sd-kv-row">
                             <dt>
                               {r.sub
-                                ? <><b style={{ color: r.tone }}>{r.k}</b> <small style={{ color: r.tone }}>{r.sub}</small></>
+                                ? <b style={{ color: r.tone }}>{r.k} {r.sub}</b>
                                 : r.k}
                             </dt>
                             <dd style={{ color: r.tone }}>{r.v != null ? `$${r.v.toFixed(2)}` : <NotAvailable />}</dd>
@@ -2945,24 +2938,6 @@ export function StockScreen({
                         </div>
                       ))}
                     </div>
-                    <div className="sd-ks-vol sd-tc-rating">
-                      <div className="sd-ks-vol-h">
-                        <span className="k">Technical rating<small>{ratingBasis}{tTotal > 0 ? ` · ${tTotal} signals` : ""}</small></span>
-                        <span className="verdict" style={{ color: ac(rating.replace("Strong ", "")) }}>{ratingWord}</span>
-                      </div>
-                      {tAll && tTotal > 0 && (<>
-                        <div className="sd-tc-seg" role="img" aria-label={`${tAll.buy} bullish, ${tAll.neutral} neutral, ${tAll.sell} bearish`}>
-                          {tAll.buy > 0 && <i style={{ flex: tAll.buy, background: "var(--up)" }} />}
-                          {tAll.neutral > 0 && <i style={{ flex: tAll.neutral, background: "var(--text-dim-solid)" }} />}
-                          {tAll.sell > 0 && <i style={{ flex: tAll.sell, background: "var(--down)" }} />}
-                        </div>
-                        <div className="sd-tc-counts">
-                          <span><b style={{ color: "var(--up)" }}>{tAll.buy}</b> bullish</span>
-                          <span><b style={{ color: "var(--text-hi)" }}>{tAll.neutral}</b> neutral</span>
-                          <span><b style={{ color: "var(--down)" }}>{tAll.sell}</b> bearish</span>
-                        </div>
-                      </>)}
-                    </div>
                   </section>
 
                   <section className="sd-ks-panel sd-tc-panel" aria-label="MarketCatalyst Technical rating">
@@ -2979,9 +2954,6 @@ export function StockScreen({
                 </div>
                 <div className="sd-tc-foot">
                   <span>Pivots are weekly; indicators and moving averages use daily bars. For information only, not investment advice.</span>
-                  <span className="sd-tc-links">
-                    <span className="link" onClick={() => setInnerDrawer("keylevels")}>All key levels →</span>
-                  </span>
                 </div>
               </div>
               {!isEtf && (
