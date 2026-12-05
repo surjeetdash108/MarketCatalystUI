@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { Fragment, useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSI } from "./si-context";
 import { barsForHorizon } from "./horizon-bars";
@@ -55,7 +55,7 @@ import { fundamentalsPane } from "./fundamentals-model";
 import { FundamentalsPane } from "./fundamentals-pane";
 import { LeadLine, LevelsRuler, ReadTiles } from "./read-tiles";
 import { bigMovesIn10, couldMove, dropForming, titleWords, yesterdayMove, type MoveNews, type MoveRow, type MoveTone } from "./si-moves";
-import { aiPath, aiTargets, sectorEtfFor, whyWeek, whyYesterday, type AiMove, type MoveRefs, type WhyNews } from "./why-moved";
+import { aiPath, aiTargets, sectorEtfFor, whyWeek, whyYesterday, type AiMove, type MoveRefs, type WhyNews, type WhyRow } from "./why-moved";
 import { ConfidenceDialog } from "./confidence-dialog";
 import { VerdictDialog } from "./verdict-dialog";
 import { growthSeries, scoreRows, statusForTone } from "./overview-model";
@@ -2106,7 +2106,28 @@ export function StockIntelligenceScreen() {
           const news = (Array.isArray(tickerNews) ? tickerNews : []) as unknown as MoveNews[];
           const yMove = yesterdayMove(moveBars);
           const toneCol = (t?: MoveTone) => (t === "up" ? "#4ade80" : t === "down" ? "#f05656" : "var(--si-text-mid, #93a1af)");
-          const asRows = (rows: MoveRow[]): PanelRow[] => rows.map((r) => ({ title: r.title, detail: r.detail, tag: r.tag, col: toneCol(r.tone), isNew: r.isNew }));
+          // A row's outlets as links after its text ("Benzinga · Reuters"), opening the article in a new tab.
+          const withSources = (r: WhyRow): ReactNode => {
+            const links = (r.sources ?? []).filter((x) => x.url);
+            if (!links.length) return r.detail;
+            return (
+              <>
+                {r.detail}
+                {r.detail ? " " : null}
+                <span style={{ whiteSpace: "nowrap" }}>
+                  {links.map((x, i) => (
+                    <Fragment key={`${x.name}-${i}`}>
+                      {i > 0 && <span style={{ opacity: 0.5 }}> · </span>}
+                      <a href={x.url} target="_blank" rel="noopener noreferrer" style={{ color: "#4fb3ff", textDecoration: "none", fontWeight: 600 }}>
+                        {x.name} ↗
+                      </a>
+                    </Fragment>
+                  ))}
+                </span>
+              </>
+            );
+          };
+          const asRows = (rows: Array<MoveRow | WhyRow>): PanelRow[] => rows.map((r) => ({ title: r.title, detail: withSources(r), tag: r.tag, col: toneCol(r.tone), isNew: r.isNew }));
           const whyNews = news as WhyNews[];
           const yIso = yMove ? new Date(yMove.t).toISOString().slice(0, 10) : "";
           const yRows = yMove

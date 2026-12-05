@@ -15,8 +15,13 @@ import type { MoveBar, MoveNews, MoveRow, MoveTone, SessionMove } from "./si-mov
  * Pure functions: the page supplies bars, headlines and AI answers.
  */
 
-export type WhyNews = MoveNews & { filler?: boolean | null };
-export type AiMove = { available?: boolean; heading?: string; summary?: string; sources?: Array<{ name: string; url?: string }> };
+export type WhyNews = MoveNews & { filler?: boolean | null; url?: string | null };
+export type Source = { name: string; url?: string };
+export type AiDriver = { type?: string; label?: string; text?: string; sources?: Source[] };
+/** GET /live/move-explanation. Format 2 adds a bottom line and one to three key drivers, each with its sources. */
+export type AiMove = { available?: boolean; heading?: string; summary?: string; bottomLine?: string; drivers?: AiDriver[]; sources?: Source[] };
+/** A panel row, with the outlets behind it (shown as links). */
+export type WhyRow = MoveRow & { sources?: Source[] };
 export type SectorEtf = { t: string; label: string; name: string };
 export type RefBars = ReadonlyArray<MoveBar> | null | undefined;
 /** The references a move is measured against: the sector ETF and the two market indexes. */
@@ -180,6 +185,83 @@ export function relevantNews(
   return kept.sort((a, b) => b.score - a.score || Math.abs(a.at - (day + 20 * 36e5)) - Math.abs(b.at - (day + 20 * 36e5))).map((k) => k.n);
 }
 
+/** The driver's type as a short tag. */
+const DRIVER_TAG: Record<string, string> = {
+  earnings: "Earnings",
+  analyst: "Analyst",
+  company: "Company",
+  legal: "Legal",
+  readthrough: "Industry",
+  macro: "Macro",
+  background: "Background",
+};
+
+const OUTLETS: Record<string, string> = {
+  "benzinga.com": "Benzinga",
+  "reuters.com": "Reuters",
+  "cnbc.com": "CNBC",
+  "bloomberg.com": "Bloomberg",
+  "wsj.com": "WSJ",
+  "marketwatch.com": "MarketWatch",
+  "barrons.com": "Barron's",
+  "ft.com": "Financial Times",
+  "fool.com": "The Motley Fool",
+  "finance.yahoo.com": "Yahoo Finance",
+  "yahoo.com": "Yahoo Finance",
+  "investors.com": "Investor's Business Daily",
+  "seekingalpha.com": "Seeking Alpha",
+  "zacks.com": "Zacks",
+  "thestreet.com": "TheStreet",
+  "forbes.com": "Forbes",
+  "businessinsider.com": "Business Insider",
+  "proactiveinvestors.com": "Proactive Investors",
+  "invezz.com": "Invezz",
+  "247wallst.com": "24/7 Wall St.",
+  "fxempire.com": "FXEmpire",
+  "nasdaq.com": "Nasdaq",
+  "investing.com": "Investing.com",
+  "globenewswire.com": "GlobeNewswire",
+  "prnewswire.com": "PR Newswire",
+  "businesswire.com": "Business Wire",
+  "techcrunch.com": "TechCrunch",
+  "theverge.com": "The Verge",
+  "electrek.co": "Electrek",
+  "investorplace.com": "InvestorPlace",
+  "gurufocus.com": "GuruFocus",
+  "tipranks.com": "TipRanks",
+};
+
+/** An outlet's name from what the article stores: "benzinga.com" → "Benzinga"; a name stays as it is. */
+export function outletName(source: string | null | undefined): string {
+  const s = (source ?? "").trim();
+  const host = s.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+  if (OUTLETS[host]) return OUTLETS[host];
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) return s || "News";
+  const base = host.split(".").slice(-2, -1)[0] ?? host;
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+
+/** Sources as clickable outlets: http(s) links only, one per outlet, at most three. */
+export function cleanSources(sources: ReadonlyArray<Source> | null | undefined): Source[] {
+  const out: Source[] = [];
+  const seen = new Set<string>();
+  for (const s of sources ?? []) {
+    const name = outletName(s?.name);
+    const url = typeof s?.url === "string" && /^https?:\/\//i.test(s.url) ? s.url : undefined;
+    if (seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push({ name, url });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+/** The answer's key drivers worth showing (format 2), or none. */
+export function usableDrivers(ai: AiMove | null | undefined): Array<Required<Pick<AiDriver, "label" | "text">> & AiDriver> {
+  if (!ai || ai.available !== true || typeof ai.bottomLine !== "string" || ai.bottomLine.length < 20 || !Array.isArray(ai.drivers)) return [];
+  return ai.drivers.filter((d): d is Required<Pick<AiDriver, "label" | "text">> & AiDriver => typeof d?.label === "string" && d.label.length >= 3 && typeof d.text === "string" && d.text.length >= 20).slice(0, 3);
+}
+
 /** An AI answer worth showing: available, with a heading and a summary of sensible size. */
 export function usableAi(ai: AiMove | null | undefined): ai is AiMove & { heading: string; summary: string } {
   return !!ai && ai.available === true && typeof ai.heading === "string" && ai.heading.length >= 15 && typeof ai.summary === "string" && ai.summary.length >= 40;
@@ -290,11 +372,7 @@ export function contextRow(ticker: string, stock: number, refs: { sector: { etf:
 const shortName = (name: string | null | undefined, ticker: string) =>
   (name ?? "").replace(/,?\s+\b(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|holdings?|group|n ?v|s ?a|ag|se)\b\.?/gi, "").trim() || ticker;
 
-const quote = (n: WhyNews) => `“${(n.headline ?? "").trim()}”${n.source ? ` (${n.source})` : ""}`;
-const sourcesNote = (ai: AiMove) => {
-  const names = (ai.sources ?? []).map((s) => s.name).filter(Boolean).slice(0, 3);
-  return names.length ? ` Sources: ${names.join(", ")}.` : "";
-};
+const quote = (n: WhyNews) => `“${(n.headline ?? "").trim()}”${n.source && !n.url ? ` (${outletName(n.source)})` : ""}`;
 
 /** Why yesterday moved: the reason, the context, and one notable price fact. */
 export function whyYesterday(o: {
@@ -307,18 +385,22 @@ export function whyYesterday(o: {
   /** The AI answer is still loading: no "no news" line yet. */
   aiPending?: boolean;
   refs: MoveRefs;
-}): MoveRow[] {
+}): WhyRow[] {
   const iso = isoOf(o.y.t);
-  const rows: MoveRow[] = [];
+  const rows: WhyRow[] = [];
   const quiet = Math.abs(o.y.pct) < 1;
   const context = contextRow(o.ticker, o.y.pct, { sector: o.refs.sector ? { etf: o.refs.sector.etf, pct: pctOn(o.refs.sector.bars, iso) } : null, spy: pctOn(o.refs.spy, iso), qqq: pctOn(o.refs.qqq, iso) }, "day");
 
-  // 1. The reason.
+  // 1. The reason: the bottom line and the key drivers (format 2), else the older AI card, else a headline.
   const top = relevantNews(o.news, { ticker: o.ticker, name: o.name, iso, prevIso: o.prevIso, pct: o.y.pct, mustNameMove: quiet })[0];
-  if (usableAi(o.ai)) {
-    rows.push({ title: o.ai.heading, detail: `${o.ai.summary}${sourcesNote(o.ai)}`, tag: "News", tone: toneOf(o.y.pct) });
+  const drivers = usableDrivers(o.ai);
+  if (drivers.length) {
+    rows.push({ title: o.ai!.bottomLine!, detail: "", tag: "Why", tone: toneOf(o.y.pct) });
+    for (const d of drivers) rows.push({ title: d.label, detail: d.text, tag: DRIVER_TAG[d.type ?? ""] ?? "News", tone: "flat", sources: cleanSources(d.sources) });
+  } else if (usableAi(o.ai)) {
+    rows.push({ title: o.ai.heading, detail: o.ai.summary, tag: "News", tone: toneOf(o.y.pct), sources: cleanSources(o.ai.sources) });
   } else if (top) {
-    rows.push({ title: "In the news", detail: quote(top), tag: "Headline", tone: "flat" });
+    rows.push({ title: "In the news", detail: quote(top), tag: "Headline", tone: "flat", sources: top.url ? cleanSources([{ name: top.source ?? "", url: top.url }]) : undefined });
   } else if (!quiet && !o.aiPending) {
     rows.push({ title: "No company news", detail: `We found no headline about ${shortName(o.name, o.ticker)} around this session.`, tag: "No news", tone: "flat" });
   }
@@ -340,7 +422,7 @@ export function whyYesterday(o: {
       rows.push({ title: "Heavy trading", detail: `Volume was ${o.y.volRatio.toFixed(1)}× its 20-day average.`, tag: `${o.y.volRatio.toFixed(1)}×`, tone: "flat" });
     }
   }
-  return rows.slice(0, 3);
+  return rows.slice(0, 6);
 }
 
 /** Why the last five sessions moved: the week next to its sector and the market, then the reason behind each big day. */
@@ -351,7 +433,7 @@ export function whyWeek(o: {
   news: ReadonlyArray<WhyNews> | null | undefined;
   aiByIso: Readonly<Record<string, AiMove | null | undefined>>;
   refs: MoveRefs;
-}): MoveRow[] {
+}): WhyRow[] {
   const bars = o.bars ?? [];
   const days = weekDays(bars);
   if (!days.length) return [];
@@ -364,7 +446,7 @@ export function whyWeek(o: {
   const toIso = isoOf(last.t);
   const up = days.filter((d) => d.pct > 0).length;
   const big = bigDays(bars);
-  const rows: MoveRow[] = [];
+  const rows: WhyRow[] = [];
 
   // 1. The week, next to its sector and the market.
   const sectorWeek = o.refs.sector ? pctBetween(o.refs.sector.bars, fromIso, toIso) : null;
@@ -395,8 +477,17 @@ export function whyWeek(o: {
     const sectorDay = o.refs.sector ? pctOn(o.refs.sector.bars, d.iso) : null;
     const v = verdictOf(d.pct, sectorDay, pctOn(o.refs.spy, d.iso));
     const withNote = v === "sector" && o.refs.sector && sectorDay != null ? ` ${o.refs.sector.etf.label[0].toUpperCase()}${o.refs.sector.etf.label.slice(1)} (${o.refs.sector.etf.t}) ${signed1(sectorDay)} that day.` : "";
-    const detail = usableAi(ai) ? `${ai.heading}.${withNote}` : top ? `${quote(top)}${withNote}` : withNote ? `No company headline.${withNote}` : "No company headline that day.";
-    rows.push({ title: dayLabel(d.t), detail, tag: signed1(d.pct), tone: toneOf(d.pct) });
+    const drivers = usableDrivers(ai);
+    const aiLine = drivers.length ? ai!.bottomLine!.replace(/\.?$/, ".") : usableAi(ai) ? `${ai.heading}.` : null;
+    const detail = aiLine ? `${aiLine}${withNote}` : top ? `${quote(top)}${withNote}` : withNote ? `No company headline.${withNote}` : "No company headline that day.";
+    const sources = drivers.length
+      ? cleanSources(drivers.flatMap((x) => x.sources ?? []))
+      : usableAi(ai)
+        ? cleanSources(ai.sources)
+        : top?.url
+          ? cleanSources([{ name: top.source ?? "", url: top.url }])
+          : undefined;
+    rows.push({ title: dayLabel(d.t), detail, tag: signed1(d.pct), tone: toneOf(d.pct), sources });
   }
 
   // 3. No big day: the week's most relevant headline, when there is one.
@@ -404,7 +495,7 @@ export function whyWeek(o: {
     const week = days
       .flatMap((d) => relevantNews(o.news, { ticker: o.ticker, name: o.name, iso: d.iso, prevIso: d.prevIso, pct: total }).slice(0, 1).map((n) => ({ n, t: d.t })))
       .slice(-1)[0];
-    if (week) rows.push({ title: "In the news", detail: `${quote(week.n)}, ${dayLabel(week.t)}.`, tag: "Headline", tone: "flat" });
+    if (week) rows.push({ title: "In the news", detail: `${quote(week.n)}, ${dayLabel(week.t)}.`, tag: "Headline", tone: "flat", sources: week.n.url ? cleanSources([{ name: week.n.source ?? "", url: week.n.url }]) : undefined });
   }
   return rows.slice(0, 3);
 }

@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { aboutStock, aiPath, aiTargets, contextRow, relevantNews, sectorEtfFor, verdictOf, whyWeek, whyYesterday, type MoveRefs } from "./why-moved";
+import { aboutStock, aiPath, aiTargets, cleanSources, contextRow, outletName, relevantNews, sectorEtfFor, verdictOf, whyWeek, whyYesterday, type MoveRefs } from "./why-moved";
 import type { MoveBar, SessionMove } from "./si-moves";
 
 // Daily bars at 05:00 UTC (midnight New York), one per weekday.
@@ -76,12 +76,28 @@ describe("context: the move next to its sector and the market", () => {
 describe("Yesterday", () => {
   const news = [{ headline: "Nvidia Stock Sinks 8% as Chip Sell-Off Deepens", publishedAt: at("2026-12-04", 18), source: "The Motley Fool" }];
 
-  test("AI explanation first, then the context, then one price fact", () => {
-    const ai = { available: true, heading: "Chip stocks slide as SEC filing fears spread", summary: "Nvidia and other chipmakers fell after a filing raised questions about export licences, reports said.", sources: [{ name: "Reuters" }, { name: "CNBC" }] };
+  test("format 2: the bottom line, then each key driver with its sources, then the context and one price fact", () => {
+    const ai = {
+      available: true,
+      heading: "AI chip stocks slide after reports of an OpenAI revenue miss",
+      bottomLine: "Nvidia fell with a broad AI-chip selloff after reports that OpenAI missed its revenue targets.",
+      drivers: [
+        { type: "readthrough", label: "OpenAI revenue miss", text: "Reports said OpenAI missed internal revenue targets, with revenue about 20% below expectations.", sources: [{ name: "benzinga.com", url: "https://www.benzinga.com/a" }, { name: "Reuters", url: "javascript:alert(1)" }] },
+        { type: "background", label: "Earnings still in play", text: "The Nov 19 report showed data-center revenue up sharply, the company said.", sources: [{ name: "fool.com", url: "https://fool.com/b" }] },
+      ],
+    };
+    const rows = whyYesterday({ y, prevIso: "2026-12-03", ticker: "NVDA", name: "NVIDIA Corporation", news, ai, refs });
+    assert.deepEqual(rows.map((r) => r.title), [ai.bottomLine, "OpenAI revenue miss", "Earnings still in play", "Moved with chip stocks", "Opened lower"]);
+    assert.deepEqual(rows.map((r) => r.tag), ["Why", "Industry", "Background", "SMH −6.0%", "−7.0%"]);
+    assert.deepEqual(rows[1].sources, [{ name: "Benzinga", url: "https://www.benzinga.com/a" }, { name: "Reuters", url: undefined }]);
+    assert.match(rows[4].detail, /Most of the move came at the open\./);
+  });
+
+  test("an older AI card (heading + summary): shown as before, with its sources as links", () => {
+    const ai = { available: true, heading: "Chip stocks slide as SEC filing fears spread", summary: "Nvidia and other chipmakers fell after a filing raised questions about export licences, reports said.", sources: [{ name: "Reuters", url: "https://reuters.com/x" }, { name: "CNBC", url: "https://cnbc.com/y" }] };
     const rows = whyYesterday({ y, prevIso: "2026-12-03", ticker: "NVDA", name: "NVIDIA Corporation", news, ai, refs });
     assert.deepEqual(rows.map((r) => r.title), ["Chip stocks slide as SEC filing fears spread", "Moved with chip stocks", "Opened lower"]);
-    assert.match(rows[0].detail, /Sources: Reuters, CNBC\.$/);
-    assert.match(rows[2].detail, /Most of the move came at the open\./);
+    assert.deepEqual(rows[0].sources?.map((x) => x.name), ["Reuters", "CNBC"]);
   });
 
   test("no AI: the best headline, shown as 'In the news', never 'the catalyst'", () => {
@@ -113,6 +129,30 @@ describe("Last 5 sessions", () => {
     assert.match(rows[0].detail, /Same five sessions: chip stocks \(SMH\) −6\.0%/);
     assert.equal(rows[1].tag, "−7.8%");
     assert.match(rows[1].detail, /^Chip stocks slide as SEC filing fears spread\. Chip stocks \(SMH\) −6\.0% that day\.$/);
+  });
+});
+
+describe("sources", () => {
+  test("outlet names from domains; http(s) links only; one per outlet, at most three", () => {
+    assert.equal(outletName("benzinga.com"), "Benzinga");
+    assert.equal(outletName("www.reuters.com"), "Reuters");
+    assert.equal(outletName("The Motley Fool"), "The Motley Fool");
+    assert.equal(outletName("somenewsite.com"), "Somenewsite");
+    const got = cleanSources([
+      { name: "fool.com", url: "https://fool.com/1" },
+      { name: "The Motley Fool", url: "https://fool.com/2" },
+      { name: "cnbc.com", url: "ftp://x" },
+      { name: "wsj.com", url: "https://wsj.com/3" },
+      { name: "ft.com", url: "https://ft.com/4" },
+    ]);
+    assert.deepEqual(got, [{ name: "The Motley Fool", url: "https://fool.com/1" }, { name: "CNBC", url: undefined }, { name: "WSJ", url: "https://wsj.com/3" }]);
+  });
+
+  test("a big day in the week shows the AI bottom line and its sources", () => {
+    const ai = { available: true, bottomLine: "Nvidia fell with a broad AI-chip selloff after reports that OpenAI missed its revenue targets", drivers: [{ label: "OpenAI revenue miss", text: "Reports said OpenAI missed internal revenue targets this quarter.", sources: [{ name: "invezz.com", url: "https://invezz.com/z" }] }] };
+    const rows = whyWeek({ bars: nvda, ticker: "NVDA", name: "NVIDIA Corporation", news: [], aiByIso: { "2026-12-04": ai }, refs });
+    assert.match(rows[1].detail, /^Nvidia fell with a broad AI-chip selloff after reports that OpenAI missed its revenue targets\. Chip stocks \(SMH\)/);
+    assert.deepEqual(rows[1].sources, [{ name: "Invezz", url: "https://invezz.com/z" }]);
   });
 });
 
