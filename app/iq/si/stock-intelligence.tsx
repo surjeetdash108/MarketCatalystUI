@@ -54,7 +54,8 @@ import type { ChartInput } from "./overview-charts";
 import { fundamentalsPane } from "./fundamentals-model";
 import { FundamentalsPane } from "./fundamentals-pane";
 import { LeadLine, LevelsRuler, ReadTiles } from "./read-tiles";
-import { bigMovesIn10, couldMove, dropForming, titleWords, weekRows, yesterdayMove, yesterdayRows, type MoveNews, type MoveRow, type MoveTone } from "./si-moves";
+import { bigMovesIn10, couldMove, dropForming, titleWords, yesterdayMove, type MoveNews, type MoveRow, type MoveTone } from "./si-moves";
+import { aiPath, aiTargets, sectorEtfFor, whyWeek, whyYesterday, type AiMove, type MoveRefs, type WhyNews } from "./why-moved";
 import { ConfidenceDialog } from "./confidence-dialog";
 import { VerdictDialog } from "./verdict-dialog";
 import { growthSeries, scoreRows, statusForTone } from "./overview-model";
@@ -309,6 +310,42 @@ export function StockIntelligenceScreen() {
   const moveBars = useMemo(() => dropForming(sixMonthBars, etTodayIso()), [sixMonthBars]);
   const moveTickers = useMemo(() => [...scoringPeers, "QQQ", "SPY"], [scoringPeers]);
   const moveQuotes = useLiveQuotes(moveTickers);
+  // "Why it moved": the sector ETF and the two indexes on the same sessions (the context line), and the AI
+  // explanation for yesterday and the week's big days (GET /live/move-explanation, stored per ticker and day).
+  const whySectorEtf = useMemo(
+    () => sectorEtfFor(liveCompany?.sector, liveCompany?.industry, currentTicker || ""),
+    [liveCompany?.sector, liveCompany?.industry, currentTicker],
+  );
+  const { bars: whySectorBars } = useBackendBars(currentTicker && whySectorEtf ? whySectorEtf.t : "", "6M");
+  const { bars: whySpyBars } = useBackendBars(currentTicker ? "SPY" : "", "6M");
+  const { bars: whyQqqBars } = useBackendBars(currentTicker ? "QQQ" : "", "6M");
+  const whyRefs: MoveRefs = useMemo(() => {
+    const today = etTodayIso();
+    return {
+      sector: whySectorEtf ? { etf: whySectorEtf, bars: dropForming(whySectorBars, today) } : null,
+      spy: dropForming(whySpyBars, today),
+      qqq: dropForming(whyQqqBars, today),
+    };
+  }, [whySectorEtf, whySectorBars, whySpyBars, whyQqqBars]);
+  const whyTargets = useMemo(() => aiTargets(moveBars), [moveBars]);
+  const whyName = liveCompany?.name ?? null;
+  // Wait for the company (its name helps the backend pick the articles about it), unless it failed to load.
+  const whyReady = !!currentTicker && (liveCompany != null || !liveCompanyLoading);
+  const whyPath = (i: number) => (whyReady && whyTargets[i] ? aiPath(currentTicker as string, whyName, whyTargets[i]) : null);
+  const { data: whyAi0, loading: whyAi0Loading } = useApiResource<AiMove>(whyPath(0));
+  const { data: whyAi1, loading: whyAi1Loading } = useApiResource<AiMove>(whyPath(1));
+  const { data: whyAi2, loading: whyAi2Loading } = useApiResource<AiMove>(whyPath(2));
+  const whyAiByIso = useMemo(() => {
+    const out: Record<string, AiMove | null> = {};
+    [whyAi0, whyAi1, whyAi2].forEach((d, i) => {
+      if (whyTargets[i]) out[whyTargets[i].iso] = d;
+    });
+    return out;
+  }, [whyTargets, whyAi0, whyAi1, whyAi2]);
+  const whyAiLoadingIso = useMemo(
+    () => new Set(whyTargets.filter((_, i) => [whyAi0Loading, whyAi1Loading, whyAi2Loading][i]).map((t) => t.iso)),
+    [whyTargets, whyAi0Loading, whyAi1Loading, whyAi2Loading],
+  );
   const [peerQuarters, setPeerQuarters] = useState<Record<string, FactQuarter[]>>({});
   const [peerPes, setPeerPes] = useState<Record<string, number | null>>({});
   const [peerFwdPes, setPeerFwdPes] = useState<Record<string, number | null>>({});
@@ -2070,7 +2107,21 @@ export function StockIntelligenceScreen() {
           const yMove = yesterdayMove(moveBars);
           const toneCol = (t?: MoveTone) => (t === "up" ? "#4ade80" : t === "down" ? "#f05656" : "var(--si-text-mid, #93a1af)");
           const asRows = (rows: MoveRow[]): PanelRow[] => rows.map((r) => ({ title: r.title, detail: r.detail, tag: r.tag, col: toneCol(r.tone), isNew: r.isNew }));
-          const weekReasons = weekRows(moveBars, news);
+          const whyNews = news as WhyNews[];
+          const yIso = yMove ? new Date(yMove.t).toISOString().slice(0, 10) : "";
+          const yRows = yMove
+            ? whyYesterday({
+                y: yMove,
+                prevIso: moveBars.length >= 2 ? new Date(moveBars[moveBars.length - 2].t).toISOString().slice(0, 10) : null,
+                ticker: stock.t,
+                name: whyName,
+                news: whyNews,
+                ai: whyAiByIso[yIso],
+                aiPending: whyAiLoadingIso.has(yIso),
+                refs: whyRefs,
+              })
+            : [];
+          const weekReasons = whyWeek({ bars: moveBars, ticker: stock.t, name: whyName, news: whyNews, aiByIso: whyAiByIso, refs: whyRefs });
           const weekFallback: PanelRow[] = (movedWeek ? movedWeek.ev : stockDetail.movedEv)
             .slice(0, 3)
             .map((ev) => ({ title: "Recent activity", detail: typeof ev === "string" ? highlightNumbers(ev) : ev }));
@@ -2148,7 +2199,7 @@ export function StockIntelligenceScreen() {
                           label: yMove ? `YESTERDAY \u00B7 ${fmtMarketDate(yMove.t, { weekday: "short", month: "short", day: "numeric" })}` : "YESTERDAY",
                           pct: yMove?.pct ?? null,
                           heading: "Yesterday",
-                          rows: yMove ? asRows(yesterdayRows(yMove, news)) : [],
+                          rows: asRows(yRows),
                           empty: "Not enough price history to explain this move yet.",
                         }}
                         week={{
